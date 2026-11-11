@@ -226,6 +226,14 @@ for (const coin of [10, 75, 1000]) {
  const final = frames[1].matrix.replace(/;/g, '');
  for (const pos of frames[0].locked_positions) assert.equal(landing[pos], final[pos]);
  const payout = evaluate(r.matrix, coin, 5);
+ assert.equal(payout.wins.length, 1);
+ assert.deepEqual(payout.wins[0].positions, [10, 6, 12, 8]);
+ assert.deepEqual(frames[0].locked_positions, ['6', '8', '10', '12']);
+ for (const frame of Object.values(frames)) {
+  const cells = frame.matrix.replace(/;/g, '');
+  assert.equal([...cells].filter(symbol => symbol === 'n').length, 4);
+  for (const pos of frame.locked_positions) assert.equal(cells[pos], 'n');
+ }
  assert.equal(r.payline_wins.details, payout.details);
  assert.equal(r.win_amount, 50 * coin);
  assert(r.win_amount < 20 * coin * 10);
@@ -269,6 +277,10 @@ for (const [name, feature, subGameId, matrix] of [
    assert.deepEqual(cells.flatMap((symbol, pos) => symbol === details.upgraded_symbols.low ? [String(pos)] : []), positions);
   } else {
    assert.equal(details.wild_count, positions.length);
+   assert.equal(details.wild_count, 9);
+   assert.equal(new Set(positions).size, 9);
+   assert.deepEqual(r.extra.cor_positions, [[5, 10, 16, 21], Array(4).fill(coin)]);
+   assert.deepEqual(r.bonus_games_won, []);
   }
   for (const pos of positions) cells[pos] = name === 'symbol-upgrade' ? details.upgraded_symbols.high : 'w';
   assert.equal(cells.join(''), frames[0].matrix.replace(/;/g, ''));
@@ -276,19 +288,37 @@ for (const [name, feature, subGameId, matrix] of [
    const payout = evaluate(frame.matrix, coin);
    const locks = [...new Set(payout.wins.flatMap(win => win.positions))].sort((a,b) => a-b).map(String);
    assert.deepEqual(frame.locked_positions, locks);
-   assert.deepEqual(locks, name === 'symbol-upgrade' ? ['5', '7', '11'] : ['10', '11', '12']);
+   assert.deepEqual(locks, name === 'symbol-upgrade' ? ['6', '10', '12'] : ['6', '8', '10', '12', '14']);
+   if (name === 'symbol-upgrade') {
+    assert.equal(payout.wins.length, 1);
+    assert.deepEqual(payout.wins[0].positions, [10, 6, 12]);
+    for (const pos of locks) assert.equal(frame.matrix.replace(/;/g, '')[pos], 'm');
+   }
+  }
+  if (name === 'random-wilds') {
+   for (const frame of Object.values(frames)) {
+    const flat = frame.matrix.replace(/;/g, '');
+    assert.equal([...flat].filter(symbol => symbol === 'w').length, 9);
+    assert.equal([...flat].filter(symbol => symbol === 's').length, 2);
+    assert.equal([...flat].filter(symbol => symbol === 'c').length, 4);
+    const win = evaluate(frame.matrix, coin);
+    assert.equal(win.wins.length, 1);
+    assert.equal(win.wins[0].symbols, 'wwwww');
+    assert.deepEqual(win.wins[0].positions, [10, 6, 12, 8, 14]);
+    for (const pos of frame.locked_positions) assert.equal(flat[pos], 'w');
+   }
   }
   assert.deepEqual(frames[0].locked_positions, frames[1].locked_positions);
   for (const pos of frames[0].locked_positions) assert.equal(cells[pos], r.matrix.replace(/;/g, '')[pos]);
   assert(positions.some(pos => frames[0].locked_positions.includes(pos)));
-  assert(positions.some(pos => !frames[0].locked_positions.includes(pos)));
-  assert.equal(r.win_amount, (name === 'symbol-upgrade' ? 7 : 5) * coin);
+  if (name !== 'symbol-upgrade') assert(positions.some(pos => !frames[0].locked_positions.includes(pos)));
+  assert.equal(r.win_amount, (name === 'symbol-upgrade' ? 7 : 50) * coin);
   assert.equal(r.payline_wins.details, evaluate(r.matrix, coin).details);
   assert.equal(r.total_fs_win_amount, r.win_amount);
   assert.deepEqual(response.next_round, []);
-  assert.equal(session.balance, 100000 - 10 * coin + (name === 'symbol-upgrade' ? 7 : 5) * coin);
+  assert.equal(session.balance, 100000 - 10 * coin + (name === 'symbol-upgrade' ? 7 : 50) * coin);
   assert.equal(play(session, request).current_round.win_amount, 0);
-  assert.equal(session.balance, 100000 - 20 * coin + (name === 'symbol-upgrade' ? 7 : 5) * coin);
+  assert.equal(session.balance, 100000 - 20 * coin + (name === 'symbol-upgrade' ? 7 : 50) * coin);
  }
 }
 console.log('PASS: F3/F4 triggers, feature transformations, contributing locks, one LARS respin and scaled settlement.');

@@ -420,7 +420,7 @@ test('shared /start chooser launches both games on their respective mock APIs', 
     assert.equal(selectedSpins[i].next_round.details.feature, i === 4 ? 'F3' : 'F4');
     const result = await (await players[i]('/api/casino/legacy/slots/play', {request_type: 2})).json();
     assert.equal(result.current_round.lock_and_respin.lars_count, 1);
-    assert.equal(result.current_round.win_amount, i === 4 ? 7000 : 5000);
+    assert.equal(result.current_round.win_amount, i === 4 ? 7000 : 50000);
   }
   const mystery = await (await players[3]('/api/casino/legacy/slots/play', {request_type: 2})).json();
   assert.equal(mystery.current_round.base_features_info.feature_details.myst_multiplier, 5);

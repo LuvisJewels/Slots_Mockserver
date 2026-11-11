@@ -5,15 +5,16 @@ const {evaluate, noWinMatrix} = require('../payouts');
 const configurations = {
   'symbol-upgrade': {
     feature: 'F3', subGameId: 22, trigger: 'qqktq;ljknq;omsom;taqaa',
-    original: 'alntj;mtkoo;qknjj;omjkq', landing: 'alntj;mtmoo;qmnjj;omjmq',
-    final: 'alntj;mtmoo;qmnjj;omjmt',
-    details: {upgraded_symbols: {low: 'k', high: 'm'}, replaced_positions: ['7', '11', '18']}
+    original: 'aqtja;aktja;kqkja;aqtja', landing: 'aqtja;amtja;mqmja;aqtja',
+    final: 'aqtja;amtja;mqmja;aqtjt',
+    details: {upgraded_symbols: {low: 'k', high: 'm'}, replaced_positions: ['6', '10', '12']}
   },
   'random-wilds': {
     feature: 'F4', subGameId: 23, trigger: 'jqnkj;jmoot;aqmnl;njjjt',
-    original: 'aoaal;kqqak;nanja;jamla', landing: 'aoawl;kqqwk;nwnja;jamlw',
-    final: 'aoawl;kqqwk;nwnja;jtmlw',
-    details: {wild_count: 4, rdm_wild_positions: ['11', '3', '8', '19']}
+    original: 'ctsjt;cksjq;acqjt;qcaja', landing: 'ctsww;cwswq;wcwww;qcawa',
+    final: 'ctsww;cwswq;wcwww;qcawt',
+    corPositions: [0, 5, 11, 16],
+    details: {wild_count: 9, rdm_wild_positions: ['3', '4', '6', '8', '10', '12', '13', '14', '18']}
   }
 };
 
@@ -51,6 +52,11 @@ module.exports = function createSymbolFeature(name) {
       }};
       r.base_features_info = {triggered_feature: config.feature,
         feature_details: {...copy(config.details), original_matrix: config.original}};
+      if (config.corPositions) {
+        // Four COR and two Scatters are non-triggering filler; only the Wild line pays.
+        r.extra.cor_positions = [config.corPositions.map(position => position + 5),
+          config.corPositions.map(() => state.coin)];
+      }
       r.payline_wins.details = payout.details;
       r.win_amount = r.payline_win_amount = r.total_fs_win_amount = payout.total;
       session.balance += payout.total;

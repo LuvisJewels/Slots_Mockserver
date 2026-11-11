@@ -62,3 +62,7 @@ npm test
 ```
 
 Tests exercise the full feature and client model, the staggered Pirate pattern, default-bet Big Win and paytable payouts across accepted coin counts, two additional wins and five losing free spins, settlement, return to normal spins, and the shared launcher.
+
+### EOR Cat and Scarab LARS patterns
+
+Symbol Upgrade (F3) upgrades K to Cat (`m`) at visible positions 10, 6, and 12: reel 1 row 3, reel 2 row 2, reel 3 row 3. Only these three winning Cats lock. Mystery (F1) uses Scarab (`n`) at those same positions plus 8 (reel 4 row 2), locking exactly four Scarabs. Each scenario pays only payline 13 and has one cached LARS respin that changes an unlocked cell. Symbol Upgrade pays 7 × coin; Mystery pays 10 × coin × 5 once. Triggers, collection, pot flows, and the normal-spin reset remain as before.

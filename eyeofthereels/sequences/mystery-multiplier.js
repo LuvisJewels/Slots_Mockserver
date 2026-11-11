@@ -21,8 +21,8 @@ module.exports = function mysteryMultiplier(session, input) {
     session.balance -= stake;
     session.mysteryMultiplier = {coin, complete: false};
   } else if (!session.mysteryMultiplier.complete) {
-    const landing = 'lllna;attja;jankj;taqmn';
-    r.matrix = 'lllna;attja;jankj;taqmq';
+    const landing = 'aqtja;antna;nqnja;aqtja';
+    r.matrix = 'aqtja;antna;nqnja;aqtjt';
     r.spin_type = 'respin';
     const payout = evaluate(r.matrix, session.mysteryMultiplier.coin, 5);
     const locked = [...new Set(payout.wins.flatMap(win => win.positions))]
