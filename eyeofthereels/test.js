@@ -276,19 +276,19 @@ for (const [name, feature, subGameId, matrix] of [
    const payout = evaluate(frame.matrix, coin);
    const locks = [...new Set(payout.wins.flatMap(win => win.positions))].sort((a,b) => a-b).map(String);
    assert.deepEqual(frame.locked_positions, locks);
-   assert.deepEqual(locks, ['0', '1', '2']);
+   assert.deepEqual(locks, name === 'symbol-upgrade' ? ['5', '7', '11'] : ['10', '11', '12']);
   }
   assert.deepEqual(frames[0].locked_positions, frames[1].locked_positions);
   for (const pos of frames[0].locked_positions) assert.equal(cells[pos], r.matrix.replace(/;/g, '')[pos]);
   assert(positions.some(pos => frames[0].locked_positions.includes(pos)));
   assert(positions.some(pos => !frames[0].locked_positions.includes(pos)));
-  assert.equal(r.win_amount, (name === 'symbol-upgrade' ? 4 : 5) * coin);
+  assert.equal(r.win_amount, (name === 'symbol-upgrade' ? 7 : 5) * coin);
   assert.equal(r.payline_wins.details, evaluate(r.matrix, coin).details);
   assert.equal(r.total_fs_win_amount, r.win_amount);
   assert.deepEqual(response.next_round, []);
-  assert.equal(session.balance, 100000 - 10 * coin + (name === 'symbol-upgrade' ? 4 : 5) * coin);
+  assert.equal(session.balance, 100000 - 10 * coin + (name === 'symbol-upgrade' ? 7 : 5) * coin);
   assert.equal(play(session, request).current_round.win_amount, 0);
-  assert.equal(session.balance, 100000 - 20 * coin + (name === 'symbol-upgrade' ? 4 : 5) * coin);
+  assert.equal(session.balance, 100000 - 20 * coin + (name === 'symbol-upgrade' ? 7 : 5) * coin);
  }
 }
 console.log('PASS: F3/F4 triggers, feature transformations, contributing locks, one LARS respin and scaled settlement.');

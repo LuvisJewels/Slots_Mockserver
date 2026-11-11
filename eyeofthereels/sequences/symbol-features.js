@@ -5,15 +5,15 @@ const {evaluate, noWinMatrix} = require('../payouts');
 const configurations = {
   'symbol-upgrade': {
     feature: 'F3', subGameId: 22, trigger: 'qqktq;ljknq;omsom;taqaa',
-    original: 'okkln;ljmaq;atotj;atjkm', landing: 'oooln;ljmaq;atotj;atjom',
-    final: 'oooln;ljmaq;atotj;atjoj',
-    details: {upgraded_symbols: {low: 'k', high: 'o'}, replaced_positions: ['1', '2', '18']}
+    original: 'alntj;mtkoo;qknjj;omjkq', landing: 'alntj;mtmoo;qmnjj;omjmq',
+    final: 'alntj;mtmoo;qmnjj;omjmt',
+    details: {upgraded_symbols: {low: 'k', high: 'm'}, replaced_positions: ['7', '11', '18']}
   },
   'random-wilds': {
     feature: 'F4', subGameId: 23, trigger: 'jqnkj;jmoot;aqmnl;njjjt',
-    original: 'nantn;mqlma;tljqn;oanaa', landing: 'nwntn;mqlmw;tljqn;ownwa',
-    final: 'nwntn;mqlmw;tljqn;ownwj',
-    details: {wild_count: 4, rdm_wild_positions: ['1', '9', '16', '18']}
+    original: 'aoaal;kqqak;nanja;jamla', landing: 'aoawl;kqqwk;nwnja;jamlw',
+    final: 'aoawl;kqqwk;nwnja;jtmlw',
+    details: {wild_count: 4, rdm_wild_positions: ['11', '3', '8', '19']}
   }
 };
 
