@@ -1,0 +1,14 @@
+{
+  "name": "seariches-mock-server",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Sea Riches Fortune Free Spins mock and shared game launcher",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test test.js",
+    "start:lan": "MOCK_HOST=0.0.0.0 node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

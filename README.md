@@ -1,0 +1,64 @@
+# Shared game mock launcher
+
+Shared launcher beside `playstudio-slotengine` (Node 18+). Keep the sibling `eyeofthereels-mock-server` folder present with its dependencies installed (`npm install` there if needed). Seariches has no additional dependencies.
+
+## Run
+
+```sh
+cd /Users/srivathsanthulasinathan/dev/tzesstworkspace/client/slotgames/seariches-mock-server
+npm start
+```
+
+Keep the slot engine's static server running separately on port 82 (`npm run local` in `playstudio-slotengine`). Open **http://localhost:8084/start**, select a flow under either game, and press Launch. Sea Riches offers Free Spins, Hold & Spin, and 5× Wild Multiplier. Eye of the Reels also offers Lock & Respin. Each choice creates a fresh, independent session and configures init, spins and acknowledgments to use the selected mock. Only this one server needs to run; there is no need to start port 8083 separately.
+
+Direct launch links take `game` and `scenario`, such as `/start?game=eyeofthereels&scenario=lock-and-respin`. Use `freespins`, `hns`, or `lock-and-respin` where supported. The original Eye standalone server can still run independently on port 8083.
+
+Click Play/Continue and spin once. Sea Riches lands Scatters at visible positions 6, 7, and 8 on the four-row base grid, awarding eight Fortune Free Spins on a five-row grid. The first free spin keeps the staggered Pirate pattern at rows 3, 2, 1, 2, and 3 across reels 1–5 and lands exactly 15 Pirates, three per row. The 192 winning ways each pay 25 × coin value, for a EUR 48,000 Mega Win at the default EUR 100 bet. Spin 2 pays one three-Pirate way and spin 3 pays one four-Parrot way. Spins 4–8 land distinct losing boards. The final response reports the accumulated win, then paid spins resume the original losing-board behavior. Reload or reset the session to replay.
+
+Sea Riches defaults to a EUR 100 bet (10 coins at EUR 10 each). The test wallet starts at EUR 1,000 and credits the free-spin total once on completion. Spins use the original mock's no-debit wallet behavior. Buy-bonus requests remain unsupported.
+
+## Sea Riches Hold & Spin
+
+Select **Hold & Spin** under **Sea Riches** in the launcher or open `/start?game=seariches&scenario=hns`. The first base spin lands six hearts at positions 6, 8, 10, 12, 14, and 15. The first respin adds regular coins at 0, 2, and 4. The second respin adds a Grand coin at 19 using the client's 1,000× bet jackpot value. Three empty respins then run the counter down to zero. The client receives all ten held coin values for its collection sequence, and the mock credits 1,015× the triggering bet once.
+
+The next paid spin returns to normal losing boards. Reload or reset the session to replay Hold & Spin. The standard Sea Riches launcher still selects Fortune Free Spins.
+
+## Sea Riches 5× Wild Multiplier
+
+Select **5× Wild Multiplier** under **Sea Riches** or open `/start?game=seariches&scenario=wild-multiplier`. The first base spin lands a 5× Wild on reel 3 and completes two four-Parrot ways. Each pays 10 × coin value × 5, for 100 × coin value total. Subsequent spins use normal losing boards. Reset the session to replay.
+
+## Phone testing on the same Wi-Fi
+
+Restart this mock with LAN binding:
+
+```sh
+MOCK_HOST=0.0.0.0 npm start
+```
+
+Open `http://<your-Mac-LAN-IP>:8084/start` on the phone. The chooser and game redirects automatically use that same host on port 82 for the client and on port 8084 for the selected mock API. Both ports must be reachable from the phone. The existing engine static server already binds all interfaces.
+
+Overrides: `MOCK_PORT=8084`, `MOCK_HOST=127.0.0.1`, `MOCK_CLIENT_ORIGIN=http://localhost:82`. Set `MOCK_CLIENT_ORIGIN` only if the game is served from a different origin; it is also allowed by CORS. By default CORS accepts the request host and localhost/loopback on HTTP port 82.
+
+## Endpoints
+
+- `GET /start`: choose Seariches or Eye of the Reels.
+- `GET /start?game=seariches`: create a Seariches session and launch.
+- `GET /start?game=eyeofthereels`: route to `/eyeofthereels/start`, create an Eye session and launch.
+- `/eyeofthereels/*`: existing Eye mock endpoints, with separate sessions.
+- `GET /health`: game/mode health check.
+- `POST /api/auth/login`: dummy login compatible with the Eye mock flow.
+- `POST /game/launch/:id`: reset session and return Seariches launch data.
+- `POST /api/casino/legacy/slots/play`: form/JSON body; `request_type=1` initializes/resets, `2` advances the scenario or returns a normal dead spin, `5` acknowledges/replays the last response without consuming a spin.
+- `POST /api/auth/v1/refreshToken`: return current mock token.
+- `GET /state`: spin count, balance, accumulated win, and remaining free spins.
+- `POST /reset`: reset session.
+
+Except `/start`, `/health`, login and CORS preflight, requests require `Authorization: Bearer <mock token>`. Sessions live in memory and disappear when the server stops.
+
+## Validation
+
+```sh
+npm test
+```
+
+Tests exercise the full feature and client model, the staggered Pirate pattern, default-bet Big Win and paytable payouts across accepted coin counts, two additional wins and five losing free spins, settlement, return to normal spins, and the shared launcher.
