@@ -5,10 +5,14 @@ const {copy} = require('./sequences/shared');
 const spinFreeSpins = require('./sequences/freespins');
 const spinHns = require('./sequences/hns');
 const createLockAndRespinSequence = require('./sequences/lock-and-respin');
+const spinMysteryMultiplier = require('./sequences/mystery-multiplier');
+const createSymbolFeature = require('./sequences/symbol-features');
+const spinSymbolUpgrade = createSymbolFeature('symbol-upgrade');
+const spinRandomWilds = createSymbolFeature('random-wilds');
 const game = {
   game_id: 111030001, game_name: 'eyeofthereels', num_rows: '4', num_columns: '5',
   min_coins: '10', max_coins: '10', default_coins: '10', num_coins: '10', fixed_coins: '10',
-  default_coin_value: '10', coin_values: '10;20;50;75;100;200;500;1000', paylines_type: 'fixed',
+  default_coin_value: '1000', coin_values: '10;20;50;75;100;200;500;1000', paylines_type: 'fixed',
   num_paylines: '30', num_paylines_fs: '30', extra_info: { curr_multiplier: 2 }
 };
 function createSession(username, scenario) {
@@ -21,7 +25,7 @@ function init(s) {
   return {player: player(s), game: copy(game), current_round: s.last ? copy(s.last.current_round) : [],
     next_round: s.last ? copy(s.last.next_round) : [], previous_round: {
       round_id: s.round, matrix: s.last ? s.last.current_round.matrix : 'kamqo;aamno;anmmm;jotmn',
-      win_amount: 0, num_paylines: '30', coin_value: '10', num_coins: '10', bonus_details: [], other_details: {cor_positions: []}
+      win_amount: 0, num_paylines: '30', coin_value: game.default_coin_value, num_coins: '10', bonus_details: [], other_details: {cor_positions: []}
     }, promo_details: [], misc: {rng: 'local_mock'}};
 }
 
@@ -41,6 +45,9 @@ function createRouter(defaultScenario = process.env.MOCK_SCENARIO || 'hns') {
   let lockAndRespin;
   const sequences = {
     freespins: spin,
+    'symbol-upgrade': (s, input) => finishSpin(s, spinSymbolUpgrade(s, input)),
+    'random-wilds': (s, input) => finishSpin(s, spinRandomWilds(s, input)),
+    'mystery-multiplier': (s, input) => finishSpin(s, spinMysteryMultiplier(s, input)),
     hns: (s, input) => finishSpin(s, spinHns(s, input, game)),
     'lock-and-respin': (s, input) => {
       lockAndRespin ??= createLockAndRespinSequence();
@@ -65,7 +72,7 @@ function createRouter(defaultScenario = process.env.MOCK_SCENARIO || 'hns') {
   router.get('/start', (req,res) => {
     const scenario = req.query.scenario ?? defaultScenario;
     if (typeof scenario !== 'string' || !Object.hasOwn(sequences, scenario)) {
-      return res.status(400).json({error_message: 'Choose freespins, hns or lock-and-respin'});
+      return res.status(400).json({error_message: 'Choose freespins, hns, lock-and-respin mystery-multiplier, symbol-upgrade or random-wilds'});
     }
     const token = newToken('mock-player', scenario);
     res.redirect((process.env.MOCK_CLIENT_ORIGIN || (req.protocol + '://' + req.hostname + ':82')) + '/playstudio-slotengine/gameLauncher.html?' + new URLSearchParams({

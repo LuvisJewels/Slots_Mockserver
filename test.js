@@ -354,7 +354,7 @@ test('shared /start chooser launches both games on their respective mock APIs', 
   const html = await chooser.text();
   assert.match(html, /name="game" value="seariches"/);
   assert.match(html, /name="game" value="eyeofthereels"/);
-  assert.equal([...html.matchAll(/type="radio" name="scenario"/g)].length, 6);
+  assert.equal([...html.matchAll(/type="radio" name="scenario"/g)].length, 9);
   assert.equal((await fetch(origin + '/start?game=invalid')).status, 400);
   const select = await fetch(origin + '/start?game=eyeofthereels', {redirect: 'manual'});
   assert.equal(select.headers.get('location'), '/eyeofthereels/start');
@@ -395,7 +395,7 @@ test('shared /start chooser launches both games on their respective mock APIs', 
   assert.deepEqual(wild.next_round, []);
   assert.deepEqual(await (await playWild(5)).json(), wild);
 
-  const selectedFlows = ['freespins', 'hns', 'lock-and-respin'];
+  const selectedFlows = ['freespins', 'hns', 'lock-and-respin', 'mystery-multiplier', 'symbol-upgrade', 'random-wilds'];
   const players = await Promise.all(selectedFlows.map(async scenario => {
     const selected = await fetch(origin + '/start?game=eyeofthereels&scenario=' + scenario, {redirect: 'manual'});
     assert.equal(selected.headers.get('location'), '/eyeofthereels/start?scenario=' + scenario);
@@ -415,6 +415,18 @@ test('shared /start chooser launches both games on their respective mock APIs', 
   assert.equal(selectedSpins[0].next_round.type, 'freespins');
   assert.equal(selectedSpins[1].next_round.type, 'holdnspin');
   assert.equal(selectedSpins[2].current_round.lock_and_respin.lars_count, 2);
+  assert.equal(selectedSpins[3].next_round.type, 'basefeature');
+  for (const i of [4, 5]) {
+    assert.equal(selectedSpins[i].next_round.details.feature, i === 4 ? 'F3' : 'F4');
+    const result = await (await players[i]('/api/casino/legacy/slots/play', {request_type: 2})).json();
+    assert.equal(result.current_round.lock_and_respin.lars_count, 1);
+    assert.equal(result.current_round.win_amount, i === 4 ? 4000 : 5000);
+  }
+  const mystery = await (await players[3]('/api/casino/legacy/slots/play', {request_type: 2})).json();
+  assert.equal(mystery.current_round.base_features_info.feature_details.myst_multiplier, 5);
+  assert.equal(mystery.current_round.lock_and_respin.lars_count, 1);
+  assert.equal(mystery.current_round.win_amount, 50000);
+  assert.deepEqual(await (await players[3]('/api/casino/legacy/slots/play', {request_type: 5})).json(), mystery);
 
   assert.equal((await fetch(origin + '/eyeofthereels/start?scenario=invalid')).status, 400);
   assert.equal((await fetch(origin + '/start?game=seariches&scenario=lock-and-respin')).status, 400);

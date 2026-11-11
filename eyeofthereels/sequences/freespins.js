@@ -4,7 +4,7 @@ const {evaluate, noWinMatrix} = require('../payouts');
 const {copy, baseRound, readStake} = require('./shared');
 
 function spinFreeSpins(s, input) {
-  const state = s.fs ??= {spin: 0, level: 0, totalSpins: 10, left: 0, totalWin: 0, coin: 10};
+  const state = s.fs ??= {spin: 0, level: 0, totalSpins: 10, left: 0, totalWin: 0, coin: 1000};
   if (state.complete) {
     const {stake} = readStake(s, input);
     const d = baseRound();
@@ -13,7 +13,7 @@ function spinFreeSpins(s, input) {
     return d;
   }
   // HAR reuses round_code across the whole feature, so it is NOT an idempotency key.
-  const coin = state.spin ? state.coin : Number(input.coin_value || 10);
+  const coin = state.spin ? state.coin : Number(input.coin_value || 1000);
   if (!Number.isFinite(coin) || coin <= 0) throw new Error('Invalid coin_value');
   let d;
   if (state.spin === 0) {

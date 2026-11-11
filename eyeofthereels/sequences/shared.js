@@ -21,7 +21,7 @@ function formatMatrix(cells, columns) {
 }
 
 function readStake(session, input) {
-  const coin = Number(input.coin_value || 10);
+  const coin = Number(input.coin_value || 1000);
   const stake = coin * Number(input.num_coins || 10);
   if (!Number.isFinite(stake) || coin <= 0 || stake <= 0 || stake > session.balance) {
     throw new Error('Invalid stake or insufficient mock balance');

@@ -3,6 +3,8 @@ const assert = require('assert');
 const {createSession, init, spin, createRouter} = require('./server');
 const s = createSession('tester');
 assert.equal(init(s).player.balance,100000);
+assert.equal(init(s).game.default_coin_value, '1000');
+assert.equal(Number(init(s).previous_round.coin_value) * Number(init(s).previous_round.num_coins), 10000);
 const input={coin_value:'10',num_coins:'10',request_type:'2',round_code:'same-for-entire-feature'};
 let d=spin(s,input);
 const scatters=[...d.current_round.matrix.replace(/;/g,'')].flatMap((c,i)=>c==='s'?[i%5]:[]);
@@ -199,3 +201,94 @@ for(const coin of [10,20,50,75,100,200,500,1000]){
 }
 for(let i=0;i<1000;i++)assert.equal(evaluate(noWinMatrix(),1000,5).total,0);
 console.log('PASS: all eight bets, rule paytable, line sums and multipliers, first-spin L big win, five zero-win upgrades, live M LARS at 5x under big-win, then random losing matrices.');
+
+// Mystery multiplier: preserve F1 trigger, retain locks for one cached respin, settle 5x once.
+const mystery = require('./sequences/mystery-multiplier');
+for (const coin of [10, 75, 1000]) {
+ const session = createSession('mystery');
+ const request = {...input, coin_value: String(coin)};
+ const trigger = mystery(session, request);
+ assert.equal(trigger.current_round.matrix, 'onqjm;qnqja;qonka;aaooq');
+ assert.deepEqual(trigger.current_round.subscript_positions, ['17']);
+ assert.deepEqual(trigger.current_round.extra.cor_positions, [[], []]);
+ assert.equal(trigger.current_round.triggered_feature, 'F1');
+ assert.equal(trigger.next_round.type, 'basefeature');
+ assert.equal(trigger.next_round._defer_award_persist.subGameId, 20);
+ assert.equal(session.balance, 100000 - coin * 10);
+ const result = mystery(session, {...request, coin_value: '20'});
+ const r = result.current_round;
+ assert.equal(r.spin_type, 'respin');
+ assert.equal(r.base_features_info.feature_details.myst_multiplier, 5);
+ assert.equal(r.lock_and_respin.lars_count, 1);
+ const frames = r.lock_and_respin.lars_matrices;
+ assert.deepEqual(frames[0].locked_positions, frames[1].locked_positions);
+ const landing = frames[0].matrix.replace(/;/g, '');
+ const final = frames[1].matrix.replace(/;/g, '');
+ for (const pos of frames[0].locked_positions) assert.equal(landing[pos], final[pos]);
+ const payout = evaluate(r.matrix, coin, 5);
+ assert.equal(r.payline_wins.details, payout.details);
+ assert.equal(r.win_amount, 50 * coin);
+ assert(r.win_amount < 20 * coin * 10);
+ assert.equal(r.total_fs_win_amount, payout.total);
+ assert.deepEqual(result.next_round, []);
+ assert.equal(session.balance, 100000 - coin * 10 + payout.total);
+ const next = mystery(session, request);
+ assert.equal(next.current_round.win_amount, 0);
+ assert.equal(session.balance, 100000 - coin * 20 + payout.total);
+}
+console.log('PASS: mystery multiplier trigger, single LARS respin, 5x payout and settlement.');
+
+// Feature metadata must reconstruct the landing, and locks must exactly match winning cells.
+const createSymbolFeature = require('./sequences/symbol-features');
+for (const [name, feature, subGameId, matrix] of [
+ ['symbol-upgrade', 'F3', 22, 'qqktq;ljknq;omsom;taqaa'],
+ ['random-wilds', 'F4', 23, 'jqnkj;jmoot;aqmnl;njjjt']
+]) {
+ for (const coin of [10, 75, 1000]) {
+  const play = createSymbolFeature(name);
+  const session = createSession('symbols');
+  const request = {...input, coin_value: String(coin)};
+  const trigger = play(session, request);
+  assert.equal(trigger.current_round.matrix, matrix);
+  assert.equal(trigger.current_round.triggered_feature, feature);
+  assert.deepEqual(trigger.current_round.subscript_positions, ['14']);
+  assert.equal(trigger.next_round._defer_award_persist.subGameId, subGameId);
+  assert.equal(session.balance, 100000 - 10 * coin);
+  const response = play(session, {...request, coin_value: '20'});
+  const r = response.current_round;
+  const details = r.base_features_info.feature_details;
+  assert.equal(r.base_features_info.triggered_feature, feature);
+  assert.equal(r.spin_type, 'respin');
+  const frames = r.lock_and_respin.lars_matrices;
+  assert.equal(r.lock_and_respin.lars_count, 1);
+  assert.equal(r.lock_and_respin.lars_active, true);
+  assert.equal(frames[1].matrix, r.matrix);
+  const cells = details.original_matrix.replace(/;/g, '').split('');
+  const positions = details.replaced_positions || details.rdm_wild_positions;
+  if (name === 'symbol-upgrade') {
+   assert.deepEqual(cells.flatMap((symbol, pos) => symbol === details.upgraded_symbols.low ? [String(pos)] : []), positions);
+  } else {
+   assert.equal(details.wild_count, positions.length);
+  }
+  for (const pos of positions) cells[pos] = name === 'symbol-upgrade' ? details.upgraded_symbols.high : 'w';
+  assert.equal(cells.join(''), frames[0].matrix.replace(/;/g, ''));
+  for (const frame of Object.values(frames)) {
+   const payout = evaluate(frame.matrix, coin);
+   const locks = [...new Set(payout.wins.flatMap(win => win.positions))].sort((a,b) => a-b).map(String);
+   assert.deepEqual(frame.locked_positions, locks);
+   assert.deepEqual(locks, ['0', '1', '2']);
+  }
+  assert.deepEqual(frames[0].locked_positions, frames[1].locked_positions);
+  for (const pos of frames[0].locked_positions) assert.equal(cells[pos], r.matrix.replace(/;/g, '')[pos]);
+  assert(positions.some(pos => frames[0].locked_positions.includes(pos)));
+  assert(positions.some(pos => !frames[0].locked_positions.includes(pos)));
+  assert.equal(r.win_amount, (name === 'symbol-upgrade' ? 4 : 5) * coin);
+  assert.equal(r.payline_wins.details, evaluate(r.matrix, coin).details);
+  assert.equal(r.total_fs_win_amount, r.win_amount);
+  assert.deepEqual(response.next_round, []);
+  assert.equal(session.balance, 100000 - 10 * coin + (name === 'symbol-upgrade' ? 4 : 5) * coin);
+  assert.equal(play(session, request).current_round.win_amount, 0);
+  assert.equal(session.balance, 100000 - 20 * coin + (name === 'symbol-upgrade' ? 4 : 5) * coin);
+ }
+}
+console.log('PASS: F3/F4 triggers, feature transformations, contributing locks, one LARS respin and scaled settlement.');
