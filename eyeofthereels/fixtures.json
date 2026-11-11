@@ -1,0 +1,955 @@
+{
+  "trigger": {
+    "player": {
+      "first_name": null,
+      "user_name": "mock-player",
+      "account_id": "mock-player",
+      "balance": 1000,
+      "cash": 1000,
+      "currency": "EUR",
+      "bonus_amount": 0.0
+    },
+    "game": {
+      "game_id": 111030001,
+      "game_name": "eyeofthereels"
+    },
+    "current_round": {
+      "round_id": 63014817,
+      "matrix": "qolma;tomlk;anslq;kstsa",
+      "payline_wins": {
+        "format": "betline_number;win;blink;num_repeats;betline;matrix_positions",
+        "details": ""
+      },
+      "win_amount": 0,
+      "screen_wins": [],
+      "parent_type": null,
+      "extra": {
+        "cor_positions": [],
+        "spw_positions": []
+      },
+      "multipliers": [],
+      "cluster_wins": null,
+      "bonus_games_won": [
+        {
+          "type": "freespins",
+          "num_spins": 10,
+          "spins_left": 10,
+          "win_amount": 0,
+          "parent_type": "normal",
+          "_defer_award_persist": {
+            "subGameId": 17,
+            "numSpins": 10,
+            "multiplier": 1,
+            "spinType": 2,
+            "details": {
+              "fs_game_id": 17,
+              "parent_type": "normal",
+              "parent_spins_left": 0,
+              "fs_level": 0,
+              "fs_multiplier": 1
+            }
+          }
+        }
+      ],
+      "payline_win_amount": 0,
+      "spin_type": "normal",
+      "extra_info": {
+        "custom_message": ""
+      },
+      "post_matrix_info": [],
+      "lock_and_respin": {
+        "lars_active": false,
+        "lars_count": 0,
+        "lars_matrices": []
+      },
+      "buy_bonus_spin": 1,
+      "buy_bonus_cost": 50,
+      "buy_bonus_sub_game_id": 16
+    },
+    "next_round": {
+      "type": "freespins",
+      "num_spins": 10,
+      "spins_left": 10,
+      "parent_type": "normal",
+      "win_amount": 0
+    },
+    "promo_details": [],
+    "misc": {
+      "rng": "lumina_rng"
+    }
+  },
+  "upgrade1": {
+    "player": {
+      "first_name": null,
+      "user_name": "mock-player",
+      "account_id": "mock-player",
+      "balance": 1000,
+      "cash": 1000,
+      "currency": "EUR",
+      "bonus_amount": 0.0
+    },
+    "game": {
+      "game_id": 111030001,
+      "game_name": "eyeofthereels"
+    },
+    "current_round": {
+      "round_id": 63014818,
+      "matrix": "wllll;wlllw;lltlw;twttk",
+      "payline_wins": {
+        "format": "betline_number;win;blink;num_repeats;betline;matrix_positions",
+        "details": "1:1000:11111:5:wllll:0,1,2,3,4;2:1000:11111:5:wlllw:5,6,7,8,9;4:80:11110:4:twttk:15,16,17,18;7:1000:11111:5:llllw:10,6,2,8,14;9:1000:11111:5:wllll:0,6,2,8,4;10:1000:11111:5:wlllw:5,11,7,13,9;12:1000:11111:5:wlllw:5,1,7,3,9;15:1000:11111:5:wllll:0,6,7,8,4;18:1000:11111:5:wlllw:5,1,2,3,9;19:1000:11111:5:llllw:10,6,7,8,14;21:1000:11111:5:wllll:0,1,7,3,4;24:1000:11111:5:wlllw:5,6,2,8,9;25:1000:11111:5:llllw:10,11,7,13,14;26:80:11110:4:twttk:15,16,12,18;27:1000:11111:5:wlllw:0,1,7,13,14;29:1000:11111:5:lllll:10,11,7,3,4;30:40:11100:3:twtlw:15,16,12"
+      },
+      "win_amount": 14200,
+      "screen_wins": [],
+      "parent_type": null,
+      "extra": {
+        "cor_positions": [],
+        "spw_positions": [],
+        "upgrade_position": 12,
+        "current_fs_level": 0,
+        "current_fs_multiplier": 1
+      },
+      "multipliers": [],
+      "cluster_wins": null,
+      "bonus_games_won": [
+        {
+          "type": "freespins",
+          "num_spins": 2,
+          "spins_left": 2,
+          "win_amount": 0,
+          "parent_type": "normal",
+          "fs_level": 1,
+          "fs_multiplier": 1
+        }
+      ],
+      "payline_win_amount": 14200,
+      "spin_type": "freespin",
+      "extra_info": {
+        "custom_message": ""
+      },
+      "post_matrix_info": [],
+      "lock_and_respin": {
+        "lars_active": true,
+        "lars_count": 3,
+        "lars_matrices": {
+          "0": {
+            "matrix": "tqtkn;kjkom;kntkk;twntj",
+            "locked_positions": [
+              "12",
+              "15",
+              "16",
+              "18"
+            ]
+          },
+          "1": {
+            "matrix": "wllll;wlllw;lltlw;twbtb",
+            "locked_positions": [
+              "0",
+              "1",
+              "2",
+              "3",
+              "4",
+              "5",
+              "6",
+              "7",
+              "8",
+              "9",
+              "10",
+              "11",
+              "12",
+              "13",
+              "14",
+              "15",
+              "16",
+              "18"
+            ]
+          },
+          "2": {
+            "matrix": "wllll;wlllw;lltlw;twttn",
+            "locked_positions": [
+              "0",
+              "1",
+              "2",
+              "3",
+              "4",
+              "5",
+              "6",
+              "7",
+              "8",
+              "9",
+              "10",
+              "11",
+              "12",
+              "13",
+              "14",
+              "15",
+              "16",
+              "17",
+              "18"
+            ]
+          },
+          "3": {
+            "matrix": "wllll;wlllw;lltlw;twttk",
+            "locked_positions": [
+              "0",
+              "1",
+              "2",
+              "3",
+              "4",
+              "5",
+              "6",
+              "7",
+              "8",
+              "9",
+              "10",
+              "11",
+              "12",
+              "13",
+              "14",
+              "15",
+              "16",
+              "17",
+              "18"
+            ]
+          }
+        }
+      },
+      "total_fs_win_amount": 14200
+    },
+    "next_round": {
+      "type": "freespins",
+      "num_spins": 12,
+      "spins_left": 11,
+      "multiplier": 1,
+      "parent_type": "normal",
+      "coin_value": "20.00",
+      "total_fs_win_amount": 14200
+    },
+    "promo_details": [],
+    "misc": {
+      "rng": "lumina_rng"
+    }
+  },
+  "upgrade2": {
+    "player": {
+      "first_name": null,
+      "user_name": "mock-player",
+      "account_id": "mock-player",
+      "balance": 1000,
+      "cash": 1000,
+      "currency": "EUR",
+      "bonus_amount": 0.0
+    },
+    "game": {
+      "game_id": 111030001,
+      "game_name": "eyeofthereels"
+    },
+    "current_round": {
+      "round_id": 63014819,
+      "matrix": "qqlll;qqwlw;qqqlw;bbbqb",
+      "payline_wins": {
+        "format": "betline_number;win;blink;num_repeats;betline;matrix_positions",
+        "details": "2:40:11100:3:qqwlw:5,6,7;3:40:11100:3:qqqlw:10,11,12;5:40:11100:3:qqqll:0,6,12;10:40:11100:3:qqwlw:5,11,7;12:40:11100:3:qqwlw:5,1,7;13:40:11100:3:qqqlw:10,6,12;15:40:11100:3:qqwll:0,6,7;16:40:11100:3:qqqlw:5,11,12;19:40:11100:3:qqwlw:10,6,7;21:40:11100:3:qqwll:0,1,7;22:40:11100:3:qqqlw:5,6,12;25:40:11100:3:qqwlw:10,11,7;27:40:11100:3:qqwlw:0,1,7;28:80:11110:4:qqqqb:5,6,12,18;29:40:11100:3:qqwll:10,11,7"
+      },
+      "win_amount": 640,
+      "screen_wins": [],
+      "parent_type": null,
+      "extra": {
+        "cor_positions": [],
+        "spw_positions": [],
+        "upgrade_position": 3,
+        "current_fs_level": 1,
+        "current_fs_multiplier": 1
+      },
+      "multipliers": [],
+      "cluster_wins": null,
+      "bonus_games_won": [
+        {
+          "type": "freespins",
+          "num_spins": 3,
+          "spins_left": 3,
+          "win_amount": 0,
+          "parent_type": "normal",
+          "fs_level": 2,
+          "fs_multiplier": 2
+        }
+      ],
+      "payline_win_amount": 640,
+      "spin_type": "freespin",
+      "extra_info": {
+        "custom_message": ""
+      },
+      "post_matrix_info": [],
+      "lock_and_respin": {
+        "lars_active": true,
+        "lars_count": 1,
+        "lars_matrices": {
+          "0": {
+            "matrix": "qqoka;qqwka;qqqta;njkqa",
+            "locked_positions": [
+              "0",
+              "1",
+              "5",
+              "6",
+              "7",
+              "10",
+              "11",
+              "12",
+              "18"
+            ]
+          },
+          "1": {
+            "matrix": "qqlll;qqwlw;qqqlw;bbbqb",
+            "locked_positions": [
+              "0",
+              "1",
+              "5",
+              "6",
+              "7",
+              "10",
+              "11",
+              "12",
+              "18"
+            ]
+          }
+        }
+      },
+      "total_fs_win_amount": 14840
+    },
+    "next_round": {
+      "type": "freespins",
+      "num_spins": 15,
+      "spins_left": 13,
+      "multiplier": 2,
+      "parent_type": "normal",
+      "coin_value": "20.00",
+      "total_fs_win_amount": 14840
+    },
+    "promo_details": [],
+    "misc": {
+      "rng": "lumina_rng"
+    }
+  },
+  "upgrade3": {
+    "player": {
+      "first_name": null,
+      "user_name": "mock-player",
+      "account_id": "mock-player",
+      "balance": 1000,
+      "cash": 1000,
+      "currency": "EUR",
+      "bonus_amount": 0.0
+    },
+    "game": {
+      "game_id": 111030001,
+      "game_name": "eyeofthereels"
+    },
+    "current_round": {
+      "round_id": 63014820,
+      "matrix": "aalja;alala;lllaw;tnooj",
+      "payline_wins": {
+        "format": "betline_number;win;blink;num_repeats;betline;matrix_positions",
+        "details": "3:200:11100:3:lllaw:10,11,12;7:1000:11111:5:llllw:10,6,2,8,14;12:40:11100:3:aaaja:5,1,7;13:1000:11111:5:llllw:10,6,12,8,14;21:40:11100:3:aaaja:0,1,7;27:200:11111:5:aaaaw:0,1,7,13,14"
+      },
+      "win_amount": 4960,
+      "screen_wins": [],
+      "parent_type": null,
+      "extra": {
+        "cor_positions": [],
+        "spw_positions": [],
+        "upgrade_position": 5,
+        "current_fs_level": 2,
+        "current_fs_multiplier": 2
+      },
+      "multipliers": [],
+      "cluster_wins": null,
+      "bonus_games_won": [
+        {
+          "type": "freespins",
+          "num_spins": 3,
+          "spins_left": 3,
+          "win_amount": 0,
+          "parent_type": "normal",
+          "fs_level": 3,
+          "fs_multiplier": 3
+        }
+      ],
+      "payline_win_amount": 4960,
+      "spin_type": "freespin",
+      "extra_info": {
+        "custom_message": ""
+      },
+      "post_matrix_info": [],
+      "lock_and_respin": {
+        "lars_active": true,
+        "lars_count": 2,
+        "lars_matrices": {
+          "0": {
+            "matrix": "aaokk;amaak;akaat;qkaat",
+            "locked_positions": [
+              "0",
+              "1",
+              "5",
+              "7",
+              "13"
+            ]
+          },
+          "1": {
+            "matrix": "aalll;alalw;lllaw;bbbbb",
+            "locked_positions": [
+              "0",
+              "1",
+              "2",
+              "5",
+              "6",
+              "7",
+              "8",
+              "10",
+              "11",
+              "12",
+              "13",
+              "14"
+            ]
+          },
+          "2": {
+            "matrix": "aalja;alala;lllaw;tnooj",
+            "locked_positions": [
+              "0",
+              "1",
+              "2",
+              "5",
+              "6",
+              "7",
+              "8",
+              "10",
+              "11",
+              "12",
+              "13",
+              "14"
+            ]
+          }
+        }
+      },
+      "total_fs_win_amount": 19800
+    },
+    "next_round": {
+      "type": "freespins",
+      "num_spins": 18,
+      "spins_left": 15,
+      "multiplier": 3,
+      "parent_type": "normal",
+      "coin_value": "20.00",
+      "total_fs_win_amount": 19800
+    },
+    "promo_details": [],
+    "misc": {
+      "rng": "lumina_rng"
+    }
+  },
+  "upgrade4": {
+    "player": {
+      "first_name": null,
+      "user_name": "mock-player",
+      "account_id": "mock-player",
+      "balance": 1000,
+      "cash": 1000,
+      "currency": "EUR",
+      "bonus_amount": 0.0
+    },
+    "game": {
+      "game_id": 111030001,
+      "game_name": "eyeofthereels"
+    },
+    "current_round": {
+      "round_id": 63014821,
+      "matrix": "jjjll;jjljj;lljlw;jaqao",
+      "payline_wins": {
+        "format": "betline_number;win;blink;num_repeats;betline;matrix_positions",
+        "details": "1:40:11100:3:jjjll:0,1,2;5:80:11110:4:jjjjl:0,6,12,8;9:80:11110:4:jjjjl:0,6,2,8;18:40:11100:3:jjjlj:5,1,2;22:200:11111:5:jjjjj:5,6,12,8,9;24:200:11111:5:jjjjj:5,6,2,8,9;25:1000:11111:5:llllw:10,11,7,13,14;28:40:11100:3:jjjao:5,6,12;29:1000:11111:5:lllll:10,11,7,3,4"
+      },
+      "win_amount": 8040,
+      "screen_wins": [],
+      "parent_type": null,
+      "extra": {
+        "cor_positions": [],
+        "spw_positions": [],
+        "upgrade_position": 3,
+        "current_fs_level": 3,
+        "current_fs_multiplier": 3
+      },
+      "multipliers": [],
+      "cluster_wins": null,
+      "bonus_games_won": [
+        {
+          "type": "freespins",
+          "num_spins": 4,
+          "spins_left": 4,
+          "win_amount": 0,
+          "parent_type": "normal",
+          "fs_level": 4,
+          "fs_multiplier": 4
+        }
+      ],
+      "payline_win_amount": 8040,
+      "spin_type": "freespin",
+      "extra_info": {
+        "custom_message": ""
+      },
+      "post_matrix_info": [],
+      "lock_and_respin": {
+        "lars_active": true,
+        "lars_count": 4,
+        "lars_matrices": {
+          "0": {
+            "matrix": "jnklt;jjttt;kajno;kalot",
+            "locked_positions": [
+              "0",
+              "5",
+              "6",
+              "12"
+            ]
+          },
+          "1": {
+            "matrix": "jllll;jjllw;lljlw;bbbbb",
+            "locked_positions": [
+              "0",
+              "3",
+              "4",
+              "5",
+              "6",
+              "7",
+              "10",
+              "11",
+              "12",
+              "13",
+              "14"
+            ]
+          },
+          "2": {
+            "matrix": "jktll;jjljj;lljlw;jaakl",
+            "locked_positions": [
+              "0",
+              "3",
+              "4",
+              "5",
+              "6",
+              "7",
+              "8",
+              "9",
+              "10",
+              "11",
+              "12",
+              "13",
+              "14"
+            ]
+          },
+          "3": {
+            "matrix": "jjjll;jjljj;lljlw;jqjtt",
+            "locked_positions": [
+              "0",
+              "1",
+              "2",
+              "3",
+              "4",
+              "5",
+              "6",
+              "7",
+              "8",
+              "9",
+              "10",
+              "11",
+              "12",
+              "13",
+              "14"
+            ]
+          },
+          "4": {
+            "matrix": "jjjll;jjljj;lljlw;jaqao",
+            "locked_positions": [
+              "0",
+              "1",
+              "2",
+              "3",
+              "4",
+              "5",
+              "6",
+              "7",
+              "8",
+              "9",
+              "10",
+              "11",
+              "12",
+              "13",
+              "14"
+            ]
+          }
+        }
+      },
+      "total_fs_win_amount": 27840
+    },
+    "next_round": {
+      "type": "freespins",
+      "num_spins": 22,
+      "spins_left": 18,
+      "multiplier": 4,
+      "parent_type": "normal",
+      "coin_value": "20.00",
+      "total_fs_win_amount": 27840
+    },
+    "promo_details": [],
+    "misc": {
+      "rng": "lumina_rng"
+    }
+  },
+  "upgrade5": {
+    "player": {
+      "first_name": null,
+      "user_name": "mock-player",
+      "account_id": "mock-player",
+      "balance": 1000,
+      "cash": 1000,
+      "currency": "EUR",
+      "bonus_amount": 0.0
+    },
+    "game": {
+      "game_id": 111030001,
+      "game_name": "eyeofthereels"
+    },
+    "current_round": {
+      "round_id": 63014822,
+      "matrix": "qtoak;jowqk;aqqjt;aqkqt",
+      "payline_wins": {
+        "format": "betline_number;win;blink;num_repeats;betline;matrix_positions",
+        "details": ""
+      },
+      "win_amount": 0,
+      "screen_wins": [],
+      "parent_type": null,
+      "extra": {
+        "cor_positions": [],
+        "spw_positions": [],
+        "upgrade_position": 11,
+        "current_fs_level": 4,
+        "current_fs_multiplier": 4
+      },
+      "multipliers": [],
+      "cluster_wins": null,
+      "bonus_games_won": [
+        {
+          "type": "freespins",
+          "num_spins": 5,
+          "spins_left": 5,
+          "win_amount": 0,
+          "parent_type": "normal",
+          "fs_level": 5,
+          "fs_multiplier": 5
+        }
+      ],
+      "payline_win_amount": 0,
+      "spin_type": "freespin",
+      "extra_info": {
+        "custom_message": ""
+      },
+      "post_matrix_info": [],
+      "lock_and_respin": {
+        "lars_active": false,
+        "lars_count": 0,
+        "lars_matrices": []
+      },
+      "total_fs_win_amount": 27840
+    },
+    "next_round": {
+      "type": "freespins",
+      "num_spins": 27,
+      "spins_left": 22,
+      "multiplier": 5,
+      "parent_type": "normal",
+      "coin_value": "20.00",
+      "total_fs_win_amount": 27840
+    },
+    "promo_details": [],
+    "misc": {
+      "rng": "lumina_rng"
+    }
+  },
+  "bigWin": {
+    "player": {
+      "first_name": null,
+      "user_name": "mock-player",
+      "account_id": "mock-player",
+      "balance": 1000,
+      "cash": 1000,
+      "currency": "EUR",
+      "bonus_amount": 0.0
+    },
+    "game": {
+      "game_id": 111030001,
+      "game_name": "eyeofthereels"
+    },
+    "current_round": {
+      "round_id": 63014823,
+      "matrix": "wkkkk;wkkkk;kkkkk;kkako",
+      "payline_wins": {
+        "format": "betline_number;win;blink;num_repeats;betline;matrix_positions",
+        "details": "1:200:11111:5:wkkkk:0,1,2,3,4;2:200:11111:5:wkkkk:5,6,7,8,9;3:200:11111:5:kkkkk:10,11,12,13,14;5:200:11111:5:wkkkk:0,6,12,8,4;7:200:11111:5:kkkkk:10,6,2,8,14;8:80:11110:4:kkkko:15,11,7,13;9:200:11111:5:wkkkk:0,6,2,8,4;10:200:11111:5:wkkkk:5,11,7,13,9;11:200:11111:5:kkkkk:10,16,12,18,14;12:200:11111:5:wkkkk:5,1,7,3,9;13:200:11111:5:kkkkk:10,6,12,8,14;15:200:11111:5:wkkkk:0,6,7,8,4;16:200:11111:5:wkkkk:5,11,12,13,9;18:200:11111:5:wkkkk:5,1,2,3,9;19:200:11111:5:kkkkk:10,6,7,8,14;20:80:11110:4:kkkko:15,11,12,13;21:200:11111:5:wkkkk:0,1,7,3,4;22:200:11111:5:wkkkk:5,6,12,8,9;24:200:11111:5:wkkkk:5,6,2,8,9;25:200:11111:5:kkkkk:10,11,7,13,14;26:80:11110:4:kkkko:15,16,12,18;27:200:11111:5:wkkkk:0,1,7,13,14;28:80:11110:4:wkkko:5,6,12,18;29:200:11111:5:kkkkk:10,11,7,3,4;30:200:11111:5:kkkkk:15,16,12,8,9"
+      },
+      "win_amount": 22600,
+      "screen_wins": [],
+      "parent_type": null,
+      "extra": {
+        "cor_positions": [],
+        "spw_positions": [],
+        "current_fs_level": 5,
+        "current_fs_multiplier": 5
+      },
+      "multipliers": [],
+      "cluster_wins": null,
+      "bonus_games_won": [],
+      "payline_win_amount": 22600,
+      "spin_type": "freespin",
+      "extra_info": {
+        "custom_message": ""
+      },
+      "post_matrix_info": [],
+      "lock_and_respin": {
+        "lars_active": true,
+        "lars_count": 5,
+        "lars_matrices": {
+          "0": {
+            "matrix": "jkknk;jkkoq;kmkam;kkoqa",
+            "locked_positions": [
+              "2",
+              "6",
+              "7",
+              "10",
+              "12",
+              "15",
+              "16"
+            ]
+          },
+          "1": {
+            "matrix": "wlkll;wkklw;klklw;kkbbb",
+            "locked_positions": [
+              "0",
+              "2",
+              "5",
+              "6",
+              "7",
+              "10",
+              "12",
+              "15",
+              "16"
+            ]
+          },
+          "2": {
+            "matrix": "wkklo;wkktm;kkknn;kktoj",
+            "locked_positions": [
+              "0",
+              "1",
+              "2",
+              "5",
+              "6",
+              "7",
+              "10",
+              "11",
+              "12",
+              "15",
+              "16"
+            ]
+          },
+          "3": {
+            "matrix": "wkkkt;wkkkt;kkktt;kktto",
+            "locked_positions": [
+              "0",
+              "1",
+              "2",
+              "3",
+              "5",
+              "6",
+              "7",
+              "8",
+              "10",
+              "11",
+              "12",
+              "15",
+              "16"
+            ]
+          },
+          "4": {
+            "matrix": "wkkkk;wkkkk;kkkkk;kktkj",
+            "locked_positions": [
+              "0",
+              "1",
+              "2",
+              "3",
+              "4",
+              "5",
+              "6",
+              "7",
+              "8",
+              "9",
+              "10",
+              "11",
+              "12",
+              "13",
+              "14",
+              "15",
+              "16",
+              "18"
+            ]
+          },
+          "5": {
+            "matrix": "wkkkk;wkkkk;kkkkk;kkako",
+            "locked_positions": [
+              "0",
+              "1",
+              "2",
+              "3",
+              "4",
+              "5",
+              "6",
+              "7",
+              "8",
+              "9",
+              "10",
+              "11",
+              "12",
+              "13",
+              "14",
+              "15",
+              "16",
+              "18"
+            ]
+          }
+        }
+      },
+      "total_fs_win_amount": 50440
+    },
+    "next_round": {
+      "type": "freespins",
+      "num_spins": 27,
+      "spins_left": 21,
+      "multiplier": 5,
+      "parent_type": "normal",
+      "coin_value": "20.00",
+      "total_fs_win_amount": 50440
+    },
+    "promo_details": [],
+    "misc": {
+      "rng": "lumina_rng"
+    }
+  },
+  "blank": {
+    "player": {
+      "first_name": null,
+      "user_name": "mock-player",
+      "account_id": "mock-player",
+      "balance": 1000,
+      "cash": 1000,
+      "currency": "EUR",
+      "bonus_amount": 0.0
+    },
+    "game": {
+      "game_id": 111030001,
+      "game_name": "eyeofthereels"
+    },
+    "current_round": {
+      "round_id": 63014824,
+      "matrix": "kamqo;aamno;anmmm;jotmn",
+      "payline_wins": {
+        "format": "betline_number;win;blink;num_repeats;betline;matrix_positions",
+        "details": ""
+      },
+      "win_amount": 0,
+      "screen_wins": [],
+      "parent_type": null,
+      "extra": {
+        "cor_positions": [],
+        "spw_positions": [],
+        "current_fs_level": 5,
+        "current_fs_multiplier": 5
+      },
+      "multipliers": [],
+      "cluster_wins": null,
+      "bonus_games_won": [],
+      "payline_win_amount": 0,
+      "spin_type": "freespin",
+      "extra_info": {
+        "custom_message": ""
+      },
+      "post_matrix_info": [],
+      "lock_and_respin": {
+        "lars_active": false,
+        "lars_count": 0,
+        "lars_matrices": []
+      },
+      "total_fs_win_amount": 50440
+    },
+    "next_round": {
+      "type": "freespins",
+      "num_spins": 27,
+      "spins_left": 20,
+      "multiplier": 5,
+      "parent_type": "normal",
+      "coin_value": "20.00",
+      "total_fs_win_amount": 50440
+    },
+    "promo_details": [],
+    "misc": {
+      "rng": "lumina_rng"
+    }
+  },
+  "end": {
+    "player": {
+      "first_name": null,
+      "user_name": "mock-player",
+      "account_id": "mock-player",
+      "balance": 1000,
+      "cash": 1000,
+      "currency": "EUR",
+      "bonus_amount": 0.0
+    },
+    "game": {
+      "game_id": 111030001,
+      "game_name": "eyeofthereels"
+    },
+    "current_round": {
+      "round_id": 63014844,
+      "matrix": "oatjn;qljot;qllot;allat",
+      "payline_wins": {
+        "format": "betline_number;win;blink;num_repeats;betline;matrix_positions",
+        "details": ""
+      },
+      "win_amount": 0,
+      "screen_wins": [],
+      "parent_type": null,
+      "extra": {
+        "cor_positions": [],
+        "spw_positions": [],
+        "current_fs_level": 5,
+        "current_fs_multiplier": 5
+      },
+      "multipliers": [],
+      "cluster_wins": null,
+      "bonus_games_won": [],
+      "payline_win_amount": 0,
+      "spin_type": "freespin",
+      "extra_info": {
+        "custom_message": ""
+      },
+      "post_matrix_info": [],
+      "lock_and_respin": {
+        "lars_active": false,
+        "lars_count": 0,
+        "lars_matrices": []
+      },
+      "total_fs_win_amount": 123040,
+      "freespin_state": 1
+    },
+    "next_round": [],
+    "promo_details": [],
+    "misc": {
+      "rng": "lumina_rng"
+    }
+  }
+}

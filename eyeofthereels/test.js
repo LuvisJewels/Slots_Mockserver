@@ -1,0 +1,201 @@
+'use strict';
+const assert = require('assert');
+const {createSession, init, spin, createRouter} = require('./server');
+const s = createSession('tester');
+assert.equal(init(s).player.balance,100000);
+const input={coin_value:'10',num_coins:'10',request_type:'2',round_code:'same-for-entire-feature'};
+let d=spin(s,input);
+const scatters=[...d.current_round.matrix.replace(/;/g,'')].flatMap((c,i)=>c==='s'?[i%5]:[]);
+assert.deepEqual(scatters,[2,3,4]);assert.equal(s.fs.left,10);assert.equal(s.balance,99900);
+d=spin(s,input);assert(d.current_round.win_amount>20*100);assert.equal(d.current_round.lock_and_respin.lars_count,1);assert.equal(d.current_round.bonus_games_won.length,0);
+assert.deepEqual(d.current_round.lock_and_respin.lars_matrices['0'].locked_positions,d.current_round.lock_and_respin.lars_matrices['1'].locked_positions);
+assert.equal(d.current_round.lock_and_respin.lars_matrices['0'].matrix,'lllll;lllll;lllll;lotll');
+assert.equal(d.current_round.lock_and_respin.lars_matrices['1'].matrix,d.current_round.matrix);
+assert.equal(d.current_round.matrix,'lllll;lllll;lllll;lmall');
+let sum=d.current_round.win_amount;
+for(let level=1;level<=5;level++){
+ d=spin(s,input);const r=d.current_round;
+ assert.equal(r.extra.current_fs_level,level-1);
+ assert.equal(r.bonus_games_won[0].fs_level,level);
+ assert.equal(r.win_amount,0);assert.equal(r.payline_wins.details,'');
+ if(r.lock_and_respin.lars_active){const l=r.lock_and_respin;assert.equal(Object.keys(l.lars_matrices).length,l.lars_count+1);assert.equal(l.lars_matrices[l.lars_count].matrix,r.matrix);}
+ sum+=r.win_amount;assert.equal(r.total_fs_win_amount,sum);
+}
+d=spin(s,input);assert.equal(d.current_round.extra.current_fs_multiplier,5);
+assert.equal(d.current_round.win_amount,1570*5);assert.equal(d.current_round.lock_and_respin.lars_active,true);
+assert.equal(d.current_round.lock_and_respin.lars_count,1);
+assert.equal(d.current_round.matrix,'mmmmm;jmmml;manko;lnoak');
+assert.equal(d.current_round.lock_and_respin.lars_matrices['0'].matrix,'mmmmm;ommmn;mqjkj;jqtol');
+assert.equal(d.current_round.lock_and_respin.lars_matrices['1'].matrix,d.current_round.matrix);sum+=d.current_round.win_amount;
+while(s.fs.left){d=spin(s,input);assert.equal(d.current_round.win_amount,0);sum+=d.current_round.win_amount;}
+assert.equal(s.index,28);assert.deepEqual(d.next_round,[]);assert.equal(d.current_round.freespin_state,1);
+assert.equal(d.player.balance,99900+sum);assert.equal(init(s).player.balance,d.player.balance);
+// Exercise real HTTP parsing and session isolation without contacting an upstream.
+const app=require('express')();app.use('/mock-api',createRouter('freespins'));
+app.use('/hns-api',createRouter('hns'));
+app.use('/lars-api',createRouter('lock-and-respin'));
+const server=app.listen(0,'127.0.0.1',async()=>{
+ try {
+  const http=require('http');
+  const post=(path,body,token,form,base='/mock-api')=>new Promise((resolve,reject)=>{
+   const data=form?new URLSearchParams(body).toString():JSON.stringify(body);
+   const req=http.request({hostname:'127.0.0.1',port:server.address().port,path:base+path,method:'POST',headers:{'Content-Type':form?'application/x-www-form-urlencoded':'application/json','Content-Length':Buffer.byteLength(data),...(token?{Authorization:'Bearer '+token}:{})}},res=>{let text='';res.on('data',b=>text+=b);res.on('end',()=>resolve({status:res.statusCode,data:JSON.parse(text)}));});req.on('error',reject);req.end(data);
+  });
+  const login=await post('/api/auth/login',{username:'tester'});const token=login.data.data.access_token;
+  const launch=await post('/game/launch/111030001',{gameName:'eyeofthereels'},token);assert.equal(launch.data.data.player.balance,100000);
+  const initial=await post('/api/casino/legacy/slots/play',{request_type:1},token,true);assert.equal(initial.data.game.num_rows,'4');
+  const first=await post('/api/casino/legacy/slots/play',input,token,true);assert.equal(first.data.next_round.spins_left,10);
+  const other=await post('/api/auth/login',{username:'other'});const second=await post('/api/casino/legacy/slots/play',{request_type:1},other.data.data.access_token,true);assert.equal(second.data.player.balance,100000);
+  let final;
+  for(let i=0;i<27;i++) {final=await post('/api/casino/legacy/slots/play',input,token,true);assert.equal(final.status,200);}
+  assert.deepEqual(final.data.next_round,[]);assert.equal(final.data.current_round.freespin_state,1);
+  const restarted=await post('/api/casino/legacy/slots/play',{request_type:1},token,true);
+  assert.equal(restarted.data.player.balance,100000);assert.deepEqual(restarted.data.next_round,[]);
+  const retrigger=await post('/api/casino/legacy/slots/play',input,token,true);
+  assert.equal(retrigger.data.current_round.spin_type,'normal');assert.equal(retrigger.data.next_round.spins_left,10);
+  const midFeatureReset=await post('/api/casino/legacy/slots/play',{request_type:1},token,true);
+  assert.equal(midFeatureReset.data.player.balance,100000);assert.deepEqual(midFeatureReset.data.current_round,[]);
+  const repeatInit=await post('/api/casino/legacy/slots/play',{request_type:1},token,true);
+  assert.equal(repeatInit.data.player.balance,100000);assert.deepEqual(repeatInit.data.next_round,[]);
+  const reset=await post('/reset',{},token);assert.equal(reset.data.player.balance,100000);
+
+  const hnsPath = '/api/casino/legacy/slots/play';
+  const hnsLogin = await post('/api/auth/login', {username:'hns'}, undefined, false, '/hns-api');
+  const hnsToken = hnsLogin.data.data.access_token;
+  const hnsPlay = async body => {
+   const response = await post(hnsPath, body, hnsToken, true, '/hns-api');
+   assert.equal(response.status, 200);
+   return response.data;
+  };
+  const symbolPositions = matrix => [...matrix.replace(/;/g, '')]
+   .flatMap((symbol, position) => symbol === 'c' ? [position] : []);
+  const triggerPositions = [6, 8, 10, 12, 14, 15];
+  const clientTriggerPositions = triggerPositions.map(position => position + 5);
+  // Run twice with different bets to check replay, payout scaling and one settlement per feature.
+  let wallet = 100000;
+  for (const coin of [10, 75]) {
+   const request = {...input, coin_value:String(coin)};
+   const bet = coin * 10;
+   let response = await hnsPlay(request);
+   wallet -= bet;
+   assert.equal(response.current_round.spin_type, 'normal');
+   assert.deepEqual(symbolPositions(response.current_round.matrix), triggerPositions);
+   assert.equal(response.player.balance, wallet);
+   let previous = clientTriggerPositions;
+   const newPositions = [[7], [5, 9], [24], [], [], []];
+   const counts = [3, 3, 3, 2, 1, 0];
+   assert.deepEqual(symbolPositions(response.next_round.hns_matrix), previous);
+   assert.equal(response.next_round.hns_fs_count, 3);
+   for (const [i, expected] of newPositions.entries()) {
+    response = await hnsPlay(request);
+    const round = response.current_round;
+    const hns = round.bonus_games_won[0];
+    const occupied = symbolPositions(hns.hns_matrix);
+    assert.equal(round.spin_type, 'respin');
+    assert.deepEqual(symbolPositions(hns.hns_matrix_old), previous);
+    assert.deepEqual(occupied.filter(position => !previous.includes(position)), expected);
+    assert(previous.every(position => occupied.includes(position)));
+    assert.deepEqual([...hns.cor_info[0]].sort((a, b) => a - b), occupied);
+    assert.equal(hns.hns_fs_count, counts[i]);
+    if (i === 0) {
+     assert.equal(hns.collect_position, 7);
+     assert.equal(hns.collect_value, 6 * bet);
+    } else {
+     assert.equal(hns.collect_position, undefined);
+    }
+    if (i === 2) assert.equal(hns.cor_info[1][hns.cor_info[0].indexOf(24)], 1000 * bet);
+    if (counts[i]) {
+     assert.equal(response.next_round.hns_fs_count, counts[i]);
+     assert.equal(response.player.balance, wallet);
+     assert.equal(round.win_amount, 0);
+    }
+    previous = occupied;
+   }
+   wallet += 1017 * bet;
+   assert.deepEqual(response.next_round, []);
+   assert.equal(response.current_round.win_amount, 1017 * bet);
+   assert.equal(response.current_round.total_fs_win_amount, 1017 * bet);
+   assert.equal(response.player.balance, wallet);
+   assert.deepEqual(await hnsPlay({request_type:5}), response);
+  }
+  console.log('PASS: HNS trigger, Collect, fixed coin landings, Grand, respin countdown, settlement and replay.');
+
+  const larsLogin = await post('/api/auth/login', {username:'queen'}, undefined, false, '/lars-api');
+  const larsToken = larsLogin.data.data.access_token;
+  const larsPlay = async body => {
+   const response = await post(hnsPath, body, larsToken, true, '/lars-api');
+   assert.equal(response.status, 200);
+   return response.data;
+  };
+  await larsPlay({request_type:1});
+  const queenPositions = matrix => [...matrix.replace(/;/g, '')]
+   .flatMap((symbol, position) => symbol === 'l' ? [position] : []);
+  const expectedLocks = [[6, 10, 12], [6, 8, 10, 12, 14], [6, 8, 10, 12, 14]];
+  for (const coin of [10, 75]) {
+   await larsPlay({request_type:1});
+   let larsWallet = 100000;
+   const response = await larsPlay({...input, coin_value:String(coin)});
+   const r = response.current_round;
+   const lars = r.lock_and_respin;
+   assert.equal(r.spin_type, 'normal');
+   assert.deepEqual(r.bonus_games_won, []);
+   assert.deepEqual(response.next_round, []);
+   assert.equal(lars.lars_active, true);
+   assert.equal(lars.lars_count, 2);
+   assert.deepEqual(Object.keys(lars.lars_matrices), ['0', '1', '2']);
+   for (const [index, positions] of expectedLocks.entries()) {
+    const frame = lars.lars_matrices[index];
+    assert.deepEqual(queenPositions(frame.matrix), positions);
+    assert.deepEqual(frame.locked_positions, (index === 0 ? [10, 6, 12] : positions).map(String));
+   }
+   assert.equal(evaluate(lars.lars_matrices[0].matrix, coin).total, 10 * coin);
+   const added = lars.lars_matrices[1].locked_positions.filter(position =>
+    !lars.lars_matrices[0].locked_positions.includes(position));
+   assert.deepEqual(added, ['8', '14']);
+   assert.equal(lars.lars_matrices[1].matrix, lars.lars_matrices[2].matrix);
+   assert.equal(r.matrix, lars.lars_matrices[2].matrix);
+   assert.equal(r.win_amount, 50 * coin);
+   assert.equal(r.payline_wins.details, evaluate(r.matrix, coin).details);
+   larsWallet += 40 * coin;
+   assert.equal(response.player.balance, larsWallet);
+   assert.deepEqual(await larsPlay({request_type:5}), response);
+   const normal = await larsPlay({...input, coin_value:String(coin)});
+   assert.equal(normal.current_round.spin_type, 'normal');
+   assert.equal(normal.current_round.lock_and_respin.lars_active, false);
+   assert.deepEqual(normal.next_round, []);
+   assert.equal(normal.current_round.win_amount, 0);
+   assert.equal(normal.player.balance, larsWallet - 10 * coin);
+  }
+  console.log('PASS: independent Lock & Respin, three Queen frames, payline, settlement and replay.');
+  console.log('PASS: full 27-free-spin scenario, upgrades, matrices, awards, totals, settlement, HTTP login/launch/init/spin/reset, session isolation.');
+ }catch(e){console.error(e);process.exitCode=1;}finally{server.close();}
+});
+// Rule-derived payouts at every supported bet, including displayed EUR 100 (coin 1000).
+const {evaluate,noWinMatrix,paytable}=require('./payouts');
+assert.deepEqual(paytable.l,[50,30,10]);
+assert(init(createSession()).game.coin_values.split(';').includes('1000'));
+for(const coin of [10,20,50,75,100,200,500,1000]){
+ const session=createSession('payout-check');const request={...input,coin_value:String(coin)};
+ spin(session,request);
+ for(let n=1;n<=7;n++){
+  const result=spin(session,request);const r=result.current_round;
+  const calculated=evaluate(r.matrix,coin,r.extra.current_fs_multiplier);
+  assert.equal(r.payline_wins.details,calculated.details);assert.equal(r.win_amount,calculated.total);
+  const lineSum=r.payline_wins.details.split(';').filter(Boolean).reduce((sum,line)=>sum+Number(line.split(':')[1]),0);
+  assert.equal(r.win_amount,lineSum*r.extra.current_fs_multiplier);
+  if(n===1){assert.equal(r.lock_and_respin.lars_count,1);assert.deepEqual(Object.keys(r.lock_and_respin.lars_matrices),['0','1']);assert.equal(r.lock_and_respin.lars_matrices['0'].matrix,'lllll;lllll;lllll;lotll');assert.equal(r.lock_and_respin.lars_matrices['1'].matrix,r.matrix);assert.equal(r.matrix,'lllll;lllll;lllll;lmall');assert.deepEqual(r.lock_and_respin.lars_matrices['0'].locked_positions,r.lock_and_respin.lars_matrices['1'].locked_positions);assert.deepEqual(r.lock_and_respin.lars_matrices['0'].locked_positions,['0','1','2','3','4','5','6','7','8','9','10','11','12','13','14','15','18','19']);assert(!r.matrix.includes('k'));assert(r.matrix.includes('llll'));assert.equal(r.win_amount,coin*50*22);
+   const landing=[...r.lock_and_respin.lars_matrices['0'].matrix.replace(/;/g,'')];
+   const final=[...r.matrix.replace(/;/g,'')];
+   const locked=new Set(r.lock_and_respin.lars_matrices['0'].locked_positions.map(String));
+   for(const win of calculated.wins)for(const pos of win.positions){assert(locked.has(String(pos)),'winning position '+pos+' missing from first-spin locks');assert.equal(landing[pos],final[pos]);}
+   for(const frame of Object.values(r.lock_and_respin.lars_matrices))assert(!frame.matrix.includes('k'));
+  }
+  if(n>=2 && n<=6){assert.equal(r.win_amount,0);assert.equal(r.bonus_games_won[0].fs_level,n-1);}
+  if(n===7){assert.equal(r.extra.current_fs_level,5);assert.equal(r.extra.current_fs_multiplier,5);assert.equal(r.win_amount,coin*157*5);assert.equal(r.bonus_games_won.length,0);assert.equal(r.lock_and_respin.lars_active,true);assert.equal(r.lock_and_respin.lars_count,1);assert.equal(r.matrix,'mmmmm;jmmml;manko;lnoak');assert.equal(r.lock_and_respin.lars_matrices['0'].matrix,'mmmmm;ommmn;mqjkj;jqtol');assert.equal(r.lock_and_respin.lars_matrices['1'].matrix,r.matrix);assert.deepEqual(r.lock_and_respin.lars_matrices['0'].locked_positions,['0','1','2','3','4','6','7','8','10']);assert.deepEqual(r.lock_and_respin.lars_matrices['0'].locked_positions,r.lock_and_respin.lars_matrices['1'].locked_positions);assert.equal(r.payline_wins.details.split(';').filter(Boolean).every(line=>line.split(':')[4].startsWith('m')),true);assert(r.win_amount/5>10*10*coin);assert(r.win_amount/5<=20*10*coin);}
+ }
+ const matrices=new Set();
+ while(session.fs.left){const r=spin(session,request).current_round;matrices.add(r.matrix);assert.equal(evaluate(r.matrix,coin,5).total,0);assert.equal(r.win_amount,0);assert.equal(r.payline_wins.details,'');assert.equal(r.extra.current_fs_multiplier,5);}
+ assert(matrices.size>1);
+}
+for(let i=0;i<1000;i++)assert.equal(evaluate(noWinMatrix(),1000,5).total,0);
+console.log('PASS: all eight bets, rule paytable, line sums and multipliers, first-spin L big win, five zero-win upgrades, live M LARS at 5x under big-win, then random losing matrices.');

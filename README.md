@@ -1,17 +1,17 @@
 # Shared game mock launcher
 
-Shared launcher beside `playstudio-slotengine` (Node 18+). Keep the sibling `eyeofthereels-mock-server` folder present with its dependencies installed (`npm install` there if needed). Seariches has no additional dependencies.
+Shared launcher beside `playstudio-slotengine` (Node 18+). Both mock APIs, all scripted flows, fixtures, payout rules, and tests live in this project. Run `npm ci` here once to install dependencies; the sibling EOR mock folder is no longer required.
 
 ## Run
 
 ```sh
-cd /Users/srivathsanthulasinathan/dev/tzesstworkspace/client/slotgames/seariches-mock-server
+cd seariches-mock-server
 npm start
 ```
 
 Keep the slot engine's static server running separately on port 82 (`npm run local` in `playstudio-slotengine`). Open **http://localhost:8084/start**, select a flow under either game, and press Launch. Sea Riches offers Free Spins, Hold & Spin, and 5× Wild Multiplier. Eye of the Reels also offers Lock & Respin. Each choice creates a fresh, independent session and configures init, spins and acknowledgments to use the selected mock. Only this one server needs to run; there is no need to start port 8083 separately.
 
-Direct launch links take `game` and `scenario`, such as `/start?game=eyeofthereels&scenario=lock-and-respin`. Use `freespins`, `hns`, or `lock-and-respin` where supported. The original Eye standalone server can still run independently on port 8083.
+Direct launch links take `game` and `scenario`, such as `/start?game=eyeofthereels&scenario=lock-and-respin`. Use `freespins`, `hns`, or `lock-and-respin` where supported. The bundled EOR implementation is in `eyeofthereels/`. Its Lock & Respin intro data is bundled locally, with no runtime dependency on the slot engine source. Run `npm test` here to check both games.
 
 Click Play/Continue and spin once. Sea Riches lands Scatters at visible positions 6, 7, and 8 on the four-row base grid, awarding eight Fortune Free Spins on a five-row grid. The first free spin keeps the staggered Pirate pattern at rows 3, 2, 1, 2, and 3 across reels 1–5 and lands exactly 15 Pirates, three per row. The 192 winning ways each pay 25 × coin value, for a EUR 48,000 Mega Win at the default EUR 100 bet. Spin 2 pays one three-Pirate way and spin 3 pays one four-Parrot way. Spins 4–8 land distinct losing boards. The final response reports the accumulated win, then paid spins resume the original losing-board behavior. Reload or reset the session to replay.
 

@@ -1,0 +1,595 @@
+{
+  "titleText": "LOCK & RESPIN",
+  "showVolatility": true,
+  "dramaTopText": "WINNING combinations trigger Lock & Respin.",
+  "dramaBottomText": "WINNING symbols lock in place while remaining positions re-spin.",
+  "holdMs": 2500,
+  "potStates": [
+    4,
+    7,
+    3,
+    5
+  ],
+  "transition": {
+    "fadeOutMs": 500,
+    "fadeInMs": 500,
+    "symbolCrossfadeMs": 550
+  },
+  "speedMultiplier": 1.5,
+  "timings": {
+    "lockStaggerMs": 0,
+    "lockFrameTimeScale": 2.8,
+    "lockWinDurationMs": 1000,
+    "lockWinTimeScale": 2,
+    "postLockHoldMs": 400
+  },
+  "landMatrix": [
+    [
+      "a",
+      "k",
+      "q",
+      "j",
+      "t"
+    ],
+    [
+      "n",
+      "l",
+      "o",
+      "l",
+      "w"
+    ],
+    [
+      "l",
+      "k",
+      "l",
+      "j",
+      "l"
+    ],
+    [
+      "n",
+      "m",
+      "o",
+      "w",
+      "k"
+    ]
+  ],
+  "lockedPositions": [
+    6,
+    8,
+    10,
+    12,
+    14
+  ],
+  "lockedSymbol": "l",
+  "showLockRespinMessage": false,
+  "portraitLayout": {
+    "topTextOffset": {
+      "x": 360,
+      "y": 1025
+    }
+  },
+  "lockScale": {
+    "VD": 0.5,
+    "VL": 0.5,
+    "VP": 0.52
+  },
+  "lockCellScale": {
+    "VD": 0.78,
+    "VL": 0.76,
+    "VP": 0.7
+  },
+  "lockedSymbolWinScale": {
+    "VD": 0.85,
+    "VL": 0.82,
+    "VP": 0.75
+  },
+  "drama": {
+    "type": "lockAndRespin",
+    "panelOffset": {
+      "VD": {
+        "x": 0,
+        "y": 140
+      },
+      "VL": {
+        "x": 0,
+        "y": 140
+      },
+      "VP": {
+        "x": 0,
+        "y": 30
+      }
+    },
+    "panelScale": {
+      "VD": 0.8,
+      "VL": 1.2,
+      "VP": 0.35
+    }
+  },
+  "_legacyHoldNSpin": {
+    "speedMultiplier": 1.2,
+    "hnsStaticTexture": {
+      "VD": "h_&_s_background",
+      "VL": "h_&_s_background",
+      "VP": "jackpotBG_MP"
+    },
+    "hnsStaticLayout": {
+      "VD": {
+        "x": 640,
+        "y": 360,
+        "scale": 1.1
+      },
+      "VL": {
+        "x": 640,
+        "y": 360,
+        "scale": 1.15
+      },
+      "VP": {
+        "x": 365,
+        "y": 640,
+        "scale": 1.25
+      }
+    },
+    "hnsAmbientSpine": "h_&_s_bg",
+    "hnsAmbientAnim": {
+      "VD": "ambiant_loop_ls",
+      "VL": "ambiant_loop_ls",
+      "VP": "ambiant_loop_pt"
+    },
+    "hnsAmbientLayout": {
+      "VD": {
+        "x": 640,
+        "y": 360,
+        "scale": 0.5
+      },
+      "VL": {
+        "x": 640,
+        "y": 360,
+        "scale": 0.5
+      },
+      "VP": {
+        "x": 365,
+        "y": 640,
+        "scale": 0.52
+      }
+    },
+    "hnsTransitionScale": {
+      "VD": 0.55,
+      "VL": 0.85,
+      "VP": 1.4
+    },
+    "hnsTransitionAnim": {
+      "VD": "transition_ls",
+      "VL": "transition_ls",
+      "VP": "transition_pt"
+    },
+    "keepPreviousPhaseUntilHnsTransition": true,
+    "hnsBackgroundRevealDelayMs": 900,
+    "titleText": "HOLD N SPIN",
+    "titleY": {
+      "VD": 72,
+      "VL": 72,
+      "VP": 105
+    },
+    "titleFontSize": {
+      "VD": 52,
+      "VL": 48,
+      "VP": 44
+    },
+    "bonusSymbol": {
+      "spine": "bonus_sym",
+      "scale": {
+        "VD": 1.2,
+        "VL": 0.85,
+        "VP": 0.78
+      },
+      "winAnim": "win",
+      "entryFromY": {
+        "VD": 120,
+        "VL": 120,
+        "VP": 160
+      },
+      "entryDurationMs": 900,
+      "position": {
+        "VD": {
+          "x": 640,
+          "y": 380
+        },
+        "VL": {
+          "x": 640,
+          "y": 380
+        },
+        "VP": {
+          "x": 365,
+          "y": 620
+        }
+      }
+    },
+    "coinTypes": [
+      "grand",
+      "mega",
+      "major",
+      "minor"
+    ],
+    "coinCircle": {
+      "centerX": {
+        "VD": 840,
+        "VL": 840,
+        "VP": 365
+      },
+      "centerY": {
+        "VD": 380,
+        "VL": 380,
+        "VP": 620
+      },
+      "orbitRadius": {
+        "VD": 250,
+        "VL": 190,
+        "VP": 210
+      },
+      "radius": {
+        "VD": 190,
+        "VL": 190,
+        "VP": 150
+      },
+      "emergeStartRadius": {
+        "VD": 0,
+        "VL": 0,
+        "VP": 0
+      },
+      "coinScale": {
+        "grand": {
+          "VD": 0.7,
+          "VL": 0.6,
+          "VP": 0.75
+        },
+        "mega": {
+          "VD": 0.75,
+          "VL": 0.65,
+          "VP": 0.8
+        },
+        "major": {
+          "VD": 0.7,
+          "VL": 0.6,
+          "VP": 0.75
+        },
+        "minor": {
+          "VD": 0.7,
+          "VL": 0.6,
+          "VP": 0.75
+        }
+      },
+      "rotationDurationMs": 2200,
+      "rotationTurns": 1,
+      "announceAnim": "announce",
+      "announceMasterScale": 3.25,
+      "announceCycleMs": 650
+    },
+    "collectSymbol": {
+      "spine": "collect_sym",
+      "scale": {
+        "VD": 1.2,
+        "VL": 0.8,
+        "VP": 0.83
+      },
+      "winLoopAnim": "win_loop",
+      "fadeDurationSec": 0.55,
+      "scaleDurationSec": 0.55
+    },
+    "collectFx": {
+      "spine": "collect_fx_long",
+      "anim": "collect_fx_anim",
+      "scale": {
+        "VD": 0.5,
+        "VL": 0.5,
+        "VP": 0.45
+      },
+      "timeScale": 2
+    },
+    "timings": {
+      "hnsTransitionTimeScale": 2,
+      "hnsAmbientTimeScale": 2,
+      "hnsTransitionFadeDuration": 0.12,
+      "titleFadeDuration": 0.35,
+      "postTitleHoldMs": 300,
+      "postBonusEntryHoldMs": 0,
+      "coinEmergeDurationMs": 700,
+      "postRotationHoldMs": 200,
+      "bonusToCollectAtRotation": 0.4,
+      "bonusToCollectFadeDuration": 0.45,
+      "collectFxStartAtRotation": 0.72,
+      "collectPullDurationMs": 450,
+      "postCollectHoldMs": 250,
+      "preFlashHoldDuration": 0.5,
+      "transitionDuration": 0.55,
+      "flashSpineTimeScale": 1.5
+    },
+    "flashSpine": "flash",
+    "flashAnimation": "flash_anim"
+  },
+  "_legacyFreeSpins": {
+    "speedMultiplier": 1.2,
+    "fsStaticTexture": {
+      "VD": "freespinsBG",
+      "VL": "freespinsBG",
+      "VP": "freeSpinBGPort"
+    },
+    "fsStaticLayout": {
+      "VD": {
+        "x": 640,
+        "y": 360,
+        "scale": 0.8
+      },
+      "VL": {
+        "x": 640,
+        "y": 360,
+        "scale": 0.8
+      },
+      "VP": {
+        "x": 367,
+        "y": 582,
+        "scale": 1
+      }
+    },
+    "backgroundSpine": "Background",
+    "fsBackgroundAnims": {
+      "portrait": {},
+      "landscape": {}
+    },
+    "hiddenBackgroundSlots": [
+      "colum",
+      "colum2",
+      "FS_pillars",
+      "FS_left_pillar_icons",
+      "FS_right_pillar",
+      "FS_StepsPatterns",
+      "FS_FrontPillarNeon",
+      "FS_BackPillarEyeGlow",
+      "pillars",
+      "left_pillar_icons",
+      "left_pillar_icons2",
+      "left_pillar_icons3",
+      "left_pillar_icons4",
+      "right_pillar",
+      "right_pillar2",
+      "right_pillar3",
+      "right_pillar4",
+      "FrontPillarNeon",
+      "FrontPillarNeon2",
+      "FrontPillarNeonMask",
+      "BackPillarEyeGlow",
+      "BackPillarEyeGlow2",
+      "BackPillarEyeGlow3",
+      "BackPillarEyeGlow4",
+      "BackPillarGlow",
+      "Back pillarShine",
+      "Back pillarShine2",
+      "Back pillarShine3",
+      "Back pillarShine4",
+      "Patterns",
+      "Patterns2",
+      "FloorPattern1",
+      "FloorPattern2",
+      "FloorPattern3",
+      "front_dark_patch",
+      "PortPattern"
+    ],
+    "fsUfo": {
+      "spineName": "BG",
+      "left": {
+        "VD": {
+          "x": 149,
+          "y": 107.5,
+          "scale": 0.45
+        },
+        "VL": {
+          "x": 120,
+          "y": 80,
+          "scale": 0.45
+        },
+        "VP": {
+          "x": 95,
+          "y": 70,
+          "scale": 0.38
+        }
+      },
+      "right": {
+        "VD": {
+          "x": 1131,
+          "y": 110,
+          "scale": {
+            "x": -0.3,
+            "y": 0.3
+          }
+        },
+        "VL": {
+          "x": 1160,
+          "y": 110,
+          "scale": {
+            "x": -0.3,
+            "y": 0.3
+          }
+        },
+        "VP": {
+          "x": 1131,
+          "y": 110,
+          "scale": {
+            "x": -0.3,
+            "y": 0.3
+          }
+        }
+      },
+      "landingAnim": "FS_ufo landing2",
+      "particlesAnim": "FS_ufoCollect_Particles",
+      "takeoffAnim": "FS_ufo Takeoff2"
+    },
+    "ambientFx": {
+      "shootingStarAnim": "FS_ShootingStar2",
+      "starBlinkAnim": "FS_starBlink2"
+    },
+    "upgradeSymbol": {
+      "spine": "upgrade_sym",
+      "scale": {
+        "VD": 1.2,
+        "VL": 1,
+        "VP": 1.35
+      },
+      "position": {
+        "VD": {
+          "x": 340,
+          "y": 360
+        },
+        "VL": {
+          "x": 340,
+          "y": 350
+        },
+        "VP": {
+          "x": 375,
+          "y": 800
+        }
+      },
+      "entryFromY": {
+        "VD": 120,
+        "VL": 120,
+        "VP": 160
+      },
+      "entryDurationMs": 850,
+      "winAnim": "win"
+    },
+    "prePanelCollectFx": {
+      "spine": "collect_fx_long",
+      "anim": "collect_fx_anim",
+      "scale": {
+        "VD": 0.5,
+        "VL": 0.5,
+        "VP": 0.45
+      },
+      "timeScale": 2,
+      "targetBone": "end_ctrl",
+      "target": {
+        "VD": {
+          "x": 880,
+          "y": 340
+        },
+        "VL": {
+          "x": 880,
+          "y": 350
+        },
+        "VP": {
+          "x": 360,
+          "y": 290
+        }
+      }
+    },
+    "superFsPanel": {
+      "spine": {
+        "VD": "super freespin_panel",
+        "VL": "super freespin_panel",
+        "VP": "super freespin_panel_pt"
+      },
+      "layout": {
+        "VD": {
+          "container": {
+            "x": 730,
+            "y": 150,
+            "scale": {
+              "x": 1.35,
+              "y": 1.2
+            }
+          },
+          "spine": {
+            "x": 113,
+            "y": 204.5,
+            "scale": 0.8
+          }
+        },
+        "VL": {
+          "container": {
+            "x": 780,
+            "y": 125,
+            "scale": {
+              "x": 1.15,
+              "y": 1
+            }
+          },
+          "spine": {
+            "x": 113,
+            "y": 204.5,
+            "scale": 0.8
+          }
+        },
+        "VP": {
+          "container": {
+            "x": 0,
+            "y": 0,
+            "scale": {
+              "x": 1,
+              "y": 1
+            }
+          },
+          "spine": {
+            "x": 360,
+            "y": 240,
+            "scale": 1.2
+          }
+        }
+      },
+      "panelInAnim": "a_panel_in",
+      "idleAnim": "frame_1_active_loop",
+      "collectAnim": "frame_1_collect",
+      "collectStaticAnim": "frame_1_collect_static",
+      "nextActiveAnim": "frame_2_active"
+    },
+    "sfsCollectFx": {
+      "spine": "sfs_collect_fx",
+      "anim": "sfs_collect_fx_anim",
+      "scale": {
+        "VD": 0.5,
+        "VL": 0.5,
+        "VP": 0.45
+      },
+      "timeScale": 1,
+      "targetBone": "end",
+      "pillTarget": {
+        "VD": {
+          "x": 875,
+          "y": 540
+        },
+        "VL": {
+          "x": 910,
+          "y": 450
+        },
+        "VP": {
+          "x": 545,
+          "y": 352
+        }
+      }
+    },
+    "titleText": "FREE SPINS",
+    "titleY": {
+      "VD": 72,
+      "VL": 72,
+      "VP": 105
+    },
+    "titleFontSize": {
+      "VD": 52,
+      "VL": 48,
+      "VP": 44
+    },
+    "timings": {
+      "postTitleHoldMs": 300,
+      "fsBgAnimTimeScale": 1,
+      "fsUfoTimeScale": 1,
+      "postUpgradeHoldMs": 350,
+      "postPrePanelCollectHoldMs": 200,
+      "postPanelInHoldMs": 250,
+      "postSfsCollectHoldMs": 400,
+      "postLevelAdvanceHoldMs": 350,
+      "preFlashHoldDuration": 0.5,
+      "transitionDuration": 0.55,
+      "flashSpineTimeScale": 1.5,
+      "panelCollectTimeScale": 2.5
+    },
+    "flashSpine": "flash",
+    "flashAnimation": "flash_anim"
+  }
+}
