@@ -354,7 +354,7 @@ test('shared /start chooser launches both games on their respective mock APIs', 
   const html = await chooser.text();
   assert.match(html, /name="game" value="seariches"/);
   assert.match(html, /name="game" value="eyeofthereels"/);
-  assert.equal([...html.matchAll(/type="radio" name="scenario"/g)].length, 9);
+  assert.equal([...html.matchAll(/type="radio" name="scenario"/g)].length, 10);
   assert.equal((await fetch(origin + '/start?game=invalid')).status, 400);
   const select = await fetch(origin + '/start?game=eyeofthereels', {redirect: 'manual'});
   assert.equal(select.headers.get('location'), '/eyeofthereels/start');
@@ -395,7 +395,7 @@ test('shared /start chooser launches both games on their respective mock APIs', 
   assert.deepEqual(wild.next_round, []);
   assert.deepEqual(await (await playWild(5)).json(), wild);
 
-  const selectedFlows = ['freespins', 'hns', 'lock-and-respin', 'mystery-multiplier', 'symbol-upgrade', 'random-wilds'];
+  const selectedFlows = ['freespins', 'hns', 'lock-and-respin', 'mystery-multiplier', 'symbol-upgrade', 'random-wilds', 'expanding-wilds'];
   const players = await Promise.all(selectedFlows.map(async scenario => {
     const selected = await fetch(origin + '/start?game=eyeofthereels&scenario=' + scenario, {redirect: 'manual'});
     assert.equal(selected.headers.get('location'), '/eyeofthereels/start?scenario=' + scenario);
@@ -422,6 +422,11 @@ test('shared /start chooser launches both games on their respective mock APIs', 
     assert.equal(result.current_round.lock_and_respin.lars_count, 1);
     assert.equal(result.current_round.win_amount, i === 4 ? 7000 : 50000);
   }
+  assert.equal(selectedSpins[6].next_round.details.feature, 'F2');
+  const expanding = await (await players[6]('/api/casino/legacy/slots/play', {request_type: 2})).json();
+  assert.equal(expanding.current_round.win_amount, 195000);
+  assert.equal(expanding.current_round.lock_and_respin.lars_count, 1);
+  assert.deepEqual(await (await players[6]('/api/casino/legacy/slots/play', {request_type: 5})).json(), expanding);
   const mystery = await (await players[3]('/api/casino/legacy/slots/play', {request_type: 2})).json();
   assert.equal(mystery.current_round.base_features_info.feature_details.myst_multiplier, 5);
   assert.equal(mystery.current_round.lock_and_respin.lars_count, 1);

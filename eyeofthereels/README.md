@@ -59,14 +59,20 @@ Eye of the Reels defaults to a displayed EUR 100 bet (coin value `1000` cents ×
 
 ## Symbol Upgrade and Random Wilds
 
-Choose `symbol-upgrade` or `random-wilds` in the launcher. Each starts with the supplied F3/F4 trigger matrix and position 14, awarding one basefeature respin (subgame 22/23). The second response supplies two cached LARS frames (`lars_count: 1`): a landing with a three-M-symbol winning line for Symbol Upgrade or a five-Wild line for Random Wilds and one terminating respin with unchanged locks. The payout is 0.7× bet for Symbol Upgrade and 5× bet for Random Wilds, below the big-win threshold, credited once without another stake deduction. Later paid spins lose; reset to replay.
+Choose `symbol-upgrade` or `random-wilds` in the launcher. Each starts with the supplied F3/F4 trigger matrix and position 14, awarding one basefeature respin (subgame 22/23). The second response supplies two cached LARS frames (`lars_count: 1`): a landing with a five-M-symbol winning line for Symbol Upgrade or a five-Wild line for Random Wilds and one terminating respin with unchanged locks. The payout is 3× bet for Symbol Upgrade and 5× bet for Random Wilds, below the big-win threshold, credited once without another stake deduction. Later paid spins lose; reset to replay.
 
 Symbol Upgrade changes every K in `original_matrix` to M, with `replaced_positions` listing exactly those changes. Random Wilds replaces exactly the nine `rdm_wild_positions` with W. Feature metadata includes all affected cells; only cells contributing to winning paylines enter `locked_positions`. Random Wilds includes four affected cells outside the winning line. The terminating respin changes an unlocked cell without introducing wins or locks. Default bet remains EUR 100.
 
-Random Wilds uses only payline 13: five Wilds at visible positions `10,6,12,8,14`. All nine Wild positions are `3,4,6,8,10,12,13,14,18`; only the five payline cells lock. Four COR symbols and two Scatters form non-triggering filler, preventing mixed-symbol substitution wins. COR display values are supplied in `extra.cor_positions` and are not collected as a separate award.
+Random Wilds scripts only the original five-Wild award on payline 13 at visible positions `10,6,12,8,14`. All nine Wild positions remain `3,4,6,8,10,12,13,14,18`. All filler cells use regular low- and high-paying symbols, with no COR or Scatter symbols. Only the five awarded Wild cells lock. Additional regular-symbol substitution matches are excluded from this scripted feature award.
 
 Symbol Upgrade uses payline 10: the first and third M symbols sit on row 2 (positions `5,7`), and the middle M sits one row lower on row 3 (position `11`). K symbols at `7,11,18` upgrade to M; only `7,11` contribute to the winning line, so the off-line upgrade at 18 stays unlocked.
 
 ### EOR Cat and Scarab LARS patterns
 
 Symbol Upgrade (F3) upgrades K to Cat (`m`) at visible positions 10, 6, and 12: reel 1 row 3, reel 2 row 2, reel 3 row 3. Only these three winning Cats lock. Mystery (F1) uses Scarab (`n`) at those same positions plus 8 (reel 4 row 2), locking exactly four Scarabs. Each scenario pays only payline 13 and has one cached LARS respin that changes an unlocked cell. Symbol Upgrade pays 7 × coin; Mystery pays 10 × coin × 5 once. Triggers, collection, pot flows, and the normal-spin reset remain as before.
+
+## Expanding Wilds
+
+Choose `expanding-wilds` in the launcher or open `/start?game=eyeofthereels&scenario=expanding-wilds`. The paid spin returns the supplied F2 trigger matrix `kamak;knqoo;jnnnn;jomnn`, subscript position `11`, and one basefeature award (subgame 21). The free feature response expands reels 2 and 4 in full, recorded as `exp_wild_positions: ["1,6,11,16", "3,8,13,18"]`. Applying those expansions to `original_matrix` reproduces LARS frame 0 exactly.
+
+The landing `owowo;qwown;owowo;mwnwo` pays thirteen five-symbol O lines: 195× coin value, or **19.5× bet**, below the 20× big-win threshold. Reel 2 stays fully locked. The second tall wild (reel 4) shows active LARS cells only on rows 1 and 3 (positions `3,13`); rows 2 and 4 (`8,18`) stay wild and contribute to the 19.5× payout but are excluded from `locked_positions` for this visual fixture. One cached respin changes only unlocked position 5, producing `owowo;jwown;owowo;mwnwo` with identical wins and locks, ending LARS (`lars_count: 1`). The payout is credited once; later paid spins lose, and resetting replays the trigger. Default bet remains EUR 100.

@@ -9,6 +9,7 @@ const spinMysteryMultiplier = require('./sequences/mystery-multiplier');
 const createSymbolFeature = require('./sequences/symbol-features');
 const spinSymbolUpgrade = createSymbolFeature('symbol-upgrade');
 const spinRandomWilds = createSymbolFeature('random-wilds');
+const spinExpandingWilds = createSymbolFeature('expanding-wilds');
 const game = {
   game_id: 111030001, game_name: 'eyeofthereels', num_rows: '4', num_columns: '5',
   min_coins: '10', max_coins: '10', default_coins: '10', num_coins: '10', fixed_coins: '10',
@@ -45,6 +46,7 @@ function createRouter(defaultScenario = process.env.MOCK_SCENARIO || 'hns') {
   let lockAndRespin;
   const sequences = {
     freespins: spin,
+    'expanding-wilds': (s, input) => finishSpin(s, spinExpandingWilds(s, input)),
     'symbol-upgrade': (s, input) => finishSpin(s, spinSymbolUpgrade(s, input)),
     'random-wilds': (s, input) => finishSpin(s, spinRandomWilds(s, input)),
     'mystery-multiplier': (s, input) => finishSpin(s, spinMysteryMultiplier(s, input)),
@@ -72,7 +74,7 @@ function createRouter(defaultScenario = process.env.MOCK_SCENARIO || 'hns') {
   router.get('/start', (req,res) => {
     const scenario = req.query.scenario ?? defaultScenario;
     if (typeof scenario !== 'string' || !Object.hasOwn(sequences, scenario)) {
-      return res.status(400).json({error_message: 'Choose freespins, hns, lock-and-respin mystery-multiplier, symbol-upgrade or random-wilds'});
+      return res.status(400).json({error_message: 'Choose freespins, hns, lock-and-respin, mystery-multiplier, symbol-upgrade, random-wilds or expanding-wilds'});
     }
     const token = newToken('mock-player', scenario);
     res.redirect((process.env.MOCK_CLIENT_ORIGIN || (req.protocol + '://' + req.hostname + ':82')) + '/playstudio-slotengine/gameLauncher.html?' + new URLSearchParams({

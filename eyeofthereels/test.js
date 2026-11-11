@@ -279,19 +279,21 @@ for (const [name, feature, subGameId, matrix] of [
    assert.equal(details.wild_count, positions.length);
    assert.equal(details.wild_count, 9);
    assert.equal(new Set(positions).size, 9);
-   assert.deepEqual(r.extra.cor_positions, [[5, 10, 16, 21], Array(4).fill(coin)]);
+   assert.deepEqual(r.extra.cor_positions, []);
+   assert(!/[cs]/.test(details.original_matrix));
    assert.deepEqual(r.bonus_games_won, []);
   }
   for (const pos of positions) cells[pos] = name === 'symbol-upgrade' ? details.upgraded_symbols.high : 'w';
   assert.equal(cells.join(''), frames[0].matrix.replace(/;/g, ''));
   for (const frame of Object.values(frames)) {
    const payout = evaluate(frame.matrix, coin);
-   const locks = [...new Set(payout.wins.flatMap(win => win.positions))].sort((a,b) => a-b).map(String);
+   const awarded = name === 'random-wilds' ? payout.wins.filter(win => win.line === 13) : payout.wins;
+   const locks = [...new Set(awarded.flatMap(win => win.positions))].sort((a,b) => a-b).map(String);
    assert.deepEqual(frame.locked_positions, locks);
-   assert.deepEqual(locks, name === 'symbol-upgrade' ? ['6', '10', '12'] : ['6', '8', '10', '12', '14']);
+   assert.deepEqual(locks, name === 'symbol-upgrade' ? ['6', '8', '10', '12', '14'] : ['6', '8', '10', '12', '14']);
    if (name === 'symbol-upgrade') {
     assert.equal(payout.wins.length, 1);
-    assert.deepEqual(payout.wins[0].positions, [10, 6, 12]);
+    assert.deepEqual(payout.wins[0].positions, [10, 6, 12, 8, 14]);
     for (const pos of locks) assert.equal(frame.matrix.replace(/;/g, '')[pos], 'm');
    }
   }
@@ -299,26 +301,82 @@ for (const [name, feature, subGameId, matrix] of [
    for (const frame of Object.values(frames)) {
     const flat = frame.matrix.replace(/;/g, '');
     assert.equal([...flat].filter(symbol => symbol === 'w').length, 9);
-    assert.equal([...flat].filter(symbol => symbol === 's').length, 2);
-    assert.equal([...flat].filter(symbol => symbol === 'c').length, 4);
+    assert.equal([...flat].filter(symbol => symbol === 's').length, 0);
+    assert.equal([...flat].filter(symbol => symbol === 'c').length, 0);
     const win = evaluate(frame.matrix, coin);
-    assert.equal(win.wins.length, 1);
-    assert.equal(win.wins[0].symbols, 'wwwww');
-    assert.deepEqual(win.wins[0].positions, [10, 6, 12, 8, 14]);
-    for (const pos of frame.locked_positions) assert.equal(flat[pos], 'w');
+    const wildLine = win.wins.find(line => line.symbols === 'wwwww');
+    assert.deepEqual(wildLine.positions, [10, 6, 12, 8, 14]);
    }
   }
   assert.deepEqual(frames[0].locked_positions, frames[1].locked_positions);
   for (const pos of frames[0].locked_positions) assert.equal(cells[pos], r.matrix.replace(/;/g, '')[pos]);
   assert(positions.some(pos => frames[0].locked_positions.includes(pos)));
   if (name !== 'symbol-upgrade') assert(positions.some(pos => !frames[0].locked_positions.includes(pos)));
-  assert.equal(r.win_amount, (name === 'symbol-upgrade' ? 7 : 50) * coin);
-  assert.equal(r.payline_wins.details, evaluate(r.matrix, coin).details);
+  assert.equal(r.win_amount, (name === 'symbol-upgrade' ? 30 : 50) * coin);
+  assert(r.win_amount > 10 * coin);
+  assert.equal(r.payline_wins.details, name === 'random-wilds'
+   ? `13:${50 * coin}:11111:5:wwwww:10,6,12,8,14` : evaluate(r.matrix, coin).details);
   assert.equal(r.total_fs_win_amount, r.win_amount);
   assert.deepEqual(response.next_round, []);
-  assert.equal(session.balance, 100000 - 10 * coin + (name === 'symbol-upgrade' ? 7 : 50) * coin);
+  assert.equal(session.balance, 100000 - 10 * coin + (name === 'symbol-upgrade' ? 30 : 50) * coin);
   assert.equal(play(session, request).current_round.win_amount, 0);
-  assert.equal(session.balance, 100000 - 20 * coin + (name === 'symbol-upgrade' ? 7 : 50) * coin);
+  assert.equal(session.balance, 100000 - 20 * coin + (name === 'symbol-upgrade' ? 30 : 50) * coin);
  }
 }
 console.log('PASS: F3/F4 triggers, feature transformations, contributing locks, one LARS respin and scaled settlement.');
+
+// Expanding Wilds: full tall reels, but alternating active LARS cells on the second tall reel.
+for (const coin of [10, 75, 1000]) {
+ const play = createSymbolFeature('expanding-wilds');
+ const session = createSession('expanding');
+ const request = {...input, coin_value: String(coin)};
+ const trigger = play(session, request);
+ assert.equal(trigger.current_round.matrix, 'kamak;knqoo;jnnnn;jomnn');
+ assert.deepEqual(trigger.current_round.subscript_positions, ['11']);
+ assert.equal(trigger.current_round.triggered_feature, 'F2');
+ assert.equal(trigger.next_round._defer_award_persist.subGameId, 21);
+ assert.deepEqual(trigger.next_round.details, trigger.current_round.bonus_games_won[0].details);
+ assert.equal(session.balance, 100000 - coin * 10);
+ const result = play(session, {...request, coin_value: '20'});
+ const r = result.current_round;
+ const info = r.base_features_info;
+ assert.equal(info.triggered_feature, 'F2');
+ assert.equal(r.spin_type, 'respin');
+ assert.deepEqual(info.feature_details.exp_wild_positions, ['1,6,11,16', '3,8,13,18']);
+ const original = info.feature_details.original_matrix.replace(/;/g, '').split('');
+ const expanded = info.feature_details.exp_wild_positions.flatMap(reel => reel.split(','));
+ for (const pos of expanded) original[pos] = 'w';
+ const lars = r.lock_and_respin;
+ assert.equal(lars.lars_active, true);
+ assert.equal(lars.lars_count, 1);
+ assert.deepEqual(Object.keys(lars.lars_matrices), ['0', '1']);
+ const frames = lars.lars_matrices;
+ assert.equal(original.join(''), frames[0].matrix.replace(/;/g, ''));
+ assert.equal(frames[1].matrix, r.matrix);
+ const expected = ['0','1','2','3','4','6','7','10','11','12','13','14','16'];
+ for (const frame of Object.values(frames)) {
+  const payout = evaluate(frame.matrix, coin);
+  const locks = [...new Set(payout.wins.flatMap(win => win.positions))].sort((a,b) => a-b).map(String);
+  assert.deepEqual(frame.locked_positions, locks.filter(pos => !['8', '18'].includes(pos)));
+  assert.deepEqual(frame.locked_positions, expected);
+  assert.deepEqual(frame.locked_positions.filter(pos => Number(pos) % 5 === 3), ['3', '13']);
+  assert.deepEqual(frame.locked_positions.filter(pos => Number(pos) % 5 === 1), ['1', '6', '11', '16']);
+  assert.equal(payout.total, 195 * coin);
+  assert(payout.wins.every(win => win.symbols.replace(/w/g, '') === 'ooo'));
+  for (const pos of expanded) {
+   assert.equal(frame.matrix.replace(/;/g, '')[pos], 'w');
+   assert.equal(frame.locked_positions.includes(pos), !['8', '18'].includes(pos));
+  }
+ }
+ for (const pos of expected) assert.equal(original[pos], r.matrix.replace(/;/g, '')[pos]);
+ assert.equal(r.win_amount / (coin * 10), 19.5);
+ assert.equal(r.payline_wins.details, evaluate(r.matrix, coin).details);
+ assert.equal(r.payline_win_amount, r.win_amount);
+ assert.equal(r.total_fs_win_amount, r.win_amount);
+ assert.deepEqual(result.next_round, []);
+ assert.equal(session.balance, 100000 - coin * 10 + coin * 195);
+ const normal = play(session, request);
+ assert.equal(normal.current_round.win_amount, 0);
+ assert.equal(session.balance, 100000 - coin * 20 + coin * 195);
+}
+console.log('PASS: F2 trigger, expanding reels 2/4, O-symbol 19.5x wins, alternating second-tall-wild locks, one respin and settlement.');
