@@ -300,7 +300,10 @@ for (const [name, feature, subGameId, matrix] of [
   if (name === 'random-wilds') {
    for (const frame of Object.values(frames)) {
     const flat = frame.matrix.replace(/;/g, '');
-    assert.equal([...flat].filter(symbol => symbol === 'w').length, 9);
+    assert.equal([...flat].filter(symbol => symbol === 'w').length, frame === frames[0] ? 9 : 5);
+    if (frame === frames[1]) {
+     assert.deepEqual([...flat].flatMap((symbol, position) => symbol === 'w' ? [String(position)] : []), frame.locked_positions);
+    }
     assert.equal([...flat].filter(symbol => symbol === 's').length, 0);
     assert.equal([...flat].filter(symbol => symbol === 'c').length, 0);
     const win = evaluate(frame.matrix, coin);
@@ -362,9 +365,9 @@ for (const coin of [10, 75, 1000]) {
   assert.deepEqual(frame.locked_positions.filter(pos => Number(pos) % 5 === 3), ['3', '13']);
   assert.deepEqual(frame.locked_positions.filter(pos => Number(pos) % 5 === 1), ['1', '6', '11', '16']);
   assert.equal(payout.total, 195 * coin);
-  assert(payout.wins.every(win => win.symbols.replace(/w/g, '') === 'ooo'));
+  assert(payout.wins.every(win => /^[ow]{5}$/.test(win.symbols)));
   for (const pos of expanded) {
-   assert.equal(frame.matrix.replace(/;/g, '')[pos], 'w');
+   assert.equal(frame.matrix.replace(/;/g, '')[pos], frame === frames[1] && ['8', '18'].includes(pos) ? 'o' : 'w');
    assert.equal(frame.locked_positions.includes(pos), !['8', '18'].includes(pos));
   }
  }

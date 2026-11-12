@@ -420,7 +420,7 @@ test('shared /start chooser launches both games on their respective mock APIs', 
     assert.equal(selectedSpins[i].next_round.details.feature, i === 4 ? 'F3' : 'F4');
     const result = await (await players[i]('/api/casino/legacy/slots/play', {request_type: 2})).json();
     assert.equal(result.current_round.lock_and_respin.lars_count, 1);
-    assert.equal(result.current_round.win_amount, i === 4 ? 7000 : 50000);
+    assert.equal(result.current_round.win_amount, i === 4 ? 30000 : 50000);
   }
   assert.equal(selectedSpins[6].next_round.details.feature, 'F2');
   const expanding = await (await players[6]('/api/casino/legacy/slots/play', {request_type: 2})).json();
@@ -435,4 +435,62 @@ test('shared /start chooser launches both games on their respective mock APIs', 
 
   assert.equal((await fetch(origin + '/eyeofthereels/start?scenario=invalid')).status, 400);
   assert.equal((await fetch(origin + '/start?game=seariches&scenario=lock-and-respin')).status, 400);
+});
+
+test('All EOR pot-feature respins refresh unlocked regular cells and keep their wins', () => {
+  const symbolFeature = require('./eyeofthereels/sequences/symbol-features');
+  const mystery = require('./eyeofthereels/sequences/mystery-multiplier');
+  const {evaluate} = require('./eyeofthereels/payouts');
+  for (const name of ['mystery-multiplier', 'expanding-wilds', 'symbol-upgrade', 'random-wilds']) {
+    for (let run = 0; run < 30; run++) {
+      const play = name === 'mystery-multiplier' ? mystery : symbolFeature(name);
+      const session = {balance:100000};
+      play(session, {coin_value:10,num_coins:10});
+      const result = play(session, {coin_value:10,num_coins:10});
+      const frames = result.current_round.lock_and_respin.lars_matrices;
+      const before = [...frames[0].matrix.replaceAll(';','')];
+      const after = [...frames[1].matrix.replaceAll(';','')];
+      const locked = frames[0].locked_positions;
+      before.forEach((symbol, position) => {
+        if (locked.includes(String(position))) assert.equal(after[position], symbol, name);
+        else assert.notEqual(after[position], symbol, name + ' unlocked cell ' + position);
+      });
+      const signature = matrix => evaluate(matrix, 10).wins
+        .filter(win => name !== 'random-wilds' || win.line === 13)
+        .map(win => [win.line, win.amount, win.positions]);
+      assert.deepEqual(signature(frames[1].matrix), signature(frames[0].matrix), name);
+      const normal = play(session, {coin_value:10,num_coins:10});
+      assert.equal(normal.current_round.lock_and_respin.lars_active, false);
+      assert.notEqual(normal.current_round.matrix, frames[1].matrix);
+      assert.equal(evaluate(normal.current_round.matrix,10).total,0);
+    }
+  }
+});
+
+test('Every paid spin after every EOR pot feature changes all 20 symbols', () => {
+  const createFeature = require('./eyeofthereels/sequences/symbol-features');
+  const mystery = require('./eyeofthereels/sequences/mystery-multiplier');
+  const {evaluate} = require('./eyeofthereels/payouts');
+  for (const name of ['mystery-multiplier','expanding-wilds','symbol-upgrade','random-wilds']) {
+    const play = name === 'mystery-multiplier' ? mystery : createFeature(name);
+    const session = {balance:1000000};
+    const input = {coin_value:10,num_coins:10};
+    play(session,input);
+    let previous = play(session,input).current_round.matrix.replaceAll(';','');
+    for (let spin=0;spin<100;spin++) {
+      const response=play(session,input);
+      const round=response.current_round;
+      const current=round.matrix.replaceAll(';','');
+      assert.equal(current.includes('w'),false,name+' must not carry Wilds into a normal spin');
+      assert.deepEqual(round.multipliers,[]);
+      for (let cell=0;cell<20;cell++) assert.notEqual(current[cell],previous[cell],name+' spin '+spin+' cell '+cell);
+      assert.equal(evaluate(round.matrix,10).total,0);
+      assert.equal(round.lock_and_respin.lars_active,false);
+      assert.equal(round.base_features_info,undefined);
+      assert.equal(round.triggered_feature,undefined);
+      assert.deepEqual(round.bonus_games_won,[]);
+      assert.deepEqual(response.next_round,[]);
+      previous=current;
+    }
+  }
 });

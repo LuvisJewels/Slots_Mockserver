@@ -1,6 +1,6 @@
 'use strict';
 const {baseRound, copy, readStake} = require('./shared');
-const {evaluate, noWinMatrix} = require('../payouts');
+const {evaluate, noWinMatrix, respinMatrix} = require('../payouts');
 
 module.exports = function mysteryMultiplier(session, input) {
   const d = baseRound();
@@ -27,6 +27,8 @@ module.exports = function mysteryMultiplier(session, input) {
     const payout = evaluate(r.matrix, session.mysteryMultiplier.coin, 5);
     const locked = [...new Set(payout.wins.flatMap(win => win.positions))]
       .sort((a, b) => a - b).map(String);
+    r.matrix = respinMatrix(landing, locked);
+    payout.details = evaluate(r.matrix, session.mysteryMultiplier.coin, 5).details;
     r.lock_and_respin = {lars_active: true, lars_count: 1, lars_matrices: {
       '0': {matrix: landing, locked_positions: locked},
       '1': {matrix: r.matrix, locked_positions: copy(locked)}
@@ -39,8 +41,9 @@ module.exports = function mysteryMultiplier(session, input) {
     session.mysteryMultiplier.complete = true;
   } else {
     const {stake} = readStake(session, input);
-    r.matrix = noWinMatrix();
+    r.matrix = noWinMatrix(session.mysteryMultiplier.lastMatrix);
     session.balance -= stake;
   }
+  session.mysteryMultiplier.lastMatrix = r.matrix;
   return d;
 };

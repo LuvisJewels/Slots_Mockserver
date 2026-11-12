@@ -1,6 +1,6 @@
 'use strict';
 const {baseRound, copy, readStake} = require('./shared');
-const {evaluate, noWinMatrix} = require('../payouts');
+const {evaluate, noWinMatrix, respinMatrix} = require('../payouts');
 
 const configurations = {
   'expanding-wilds': {
@@ -59,6 +59,11 @@ module.exports = function createSymbolFeature(name) {
       const locked = [...new Set(payout.wins.flatMap(win => win.positions))]
         .sort((a, b) => a - b).map(String)
         .filter(position => !config.inactiveLarsPositions?.includes(position));
+      r.matrix = respinMatrix(config.landing, locked, name === 'random-wilds' ? [13] : undefined, false);
+      const refreshed = evaluate(r.matrix, state.coin);
+      payout.details = name === 'random-wilds'
+        ? refreshed.details.split(';').filter(detail => detail.startsWith('13:')).join(';')
+        : refreshed.details;
       r.lock_and_respin = {lars_active: true, lars_count: 1, lars_matrices: {
         '0': {matrix: config.landing, locked_positions: locked},
         '1': {matrix: r.matrix, locked_positions: copy(locked)}
@@ -71,9 +76,10 @@ module.exports = function createSymbolFeature(name) {
       state.complete = true;
     } else {
       const {stake} = readStake(session, input);
-      r.matrix = noWinMatrix();
+      r.matrix = noWinMatrix(state.lastMatrix);
       session.balance -= stake;
     }
+    session.symbolFeature.lastMatrix = r.matrix;
     return d;
   };
 };
