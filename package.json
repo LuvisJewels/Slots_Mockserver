@@ -5,7 +5,7 @@
   "description": "Sea Riches and Eye of the Reels mock APIs with a shared flow launcher",
   "scripts": {
     "start": "node server.js",
-    "test": "node --test test.js && node eyeofthereels/test.js",
+    "test": "node --test test.js && node eyeofthereels/test.js && node check-pfs-http.js",
     "start:lan": "MOCK_HOST=0.0.0.0 node server.js"
   },
   "engines": {

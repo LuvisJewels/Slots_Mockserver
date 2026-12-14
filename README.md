@@ -66,3 +66,24 @@ Tests exercise the full feature and client model, the staggered Pirate pattern, 
 ### EOR Cat and Scarab LARS patterns
 
 Symbol Upgrade (F3) upgrades K to Cat (`m`) at visible positions 10, 6, and 12: reel 1 row 3, reel 2 row 2, reel 3 row 3. Only these three winning Cats lock. Mystery (F1) uses Scarab (`n`) at those same positions plus 8 (reel 4 row 2), locking exactly four Scarabs. Each scenario pays only payline 13 and has one cached LARS respin that changes an unlocked cell. Symbol Upgrade pays 7 × coin; Mystery pays 10 × coin × 5 once. Triggers, collection, pot flows, and the normal-spin reset remain as before.
+
+## Promotional Free Spins
+
+Run `node webserver.js` from the sibling `playstudio-slotengine` checkout and
+`npm start` from this checkout. Open <http://localhost:8084/start>, select
+**Promotional Free Spins** under either title, and launch the game.
+
+- Eye of the Reels grants 10 spins. The final spin uses the existing Lock & Respin fixture.
+- Sea Riches grants 10 promotional spins. Spin 5 uses the existing 5× Wild Multiplier win fixture.
+- Close the grant or completion panel and reload the **game tab** to test
+  restoration. The launcher creates a fresh session each time, while a game
+  reload uses the existing token.
+- After acceptance, try the bet selector and Buy Feature. Spin through the
+  grant, wait for settlement, acknowledge completion, and verify cash controls
+  return. Settlement is simulated with a delay and the mock does not debit
+  the cash balance for a promotional spin.
+- Mock sessions are in memory and reset when the mock server restarts.
+
+From the slot-engine checkout, `node scripts/check-promotional-spins.js`
+runs the controller regression check with mocked dependencies. It does not
+start a browser or connect to this mock server.

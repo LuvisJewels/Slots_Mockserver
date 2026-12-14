@@ -354,7 +354,24 @@ test('shared /start chooser launches both games on their respective mock APIs', 
   const html = await chooser.text();
   assert.match(html, /name="game" value="seariches"/);
   assert.match(html, /name="game" value="eyeofthereels"/);
-  assert.equal([...html.matchAll(/type="radio" name="scenario"/g)].length, 10);
+  assert.equal([...html.matchAll(/name="scenario" value="pfs"/g)].length, 2);
+  assert.match(html, /name="scenario" value="stuck-issue"/);
+  assert.equal([...html.matchAll(/<select name="language">/g)].length, 2);
+  assert.equal([...html.matchAll(/<option value="es_es" selected>/g)].length, 2);
+  for (const game of ['seariches', 'eyeofthereels']) {
+    for (const [language, expected] of [[null, 'es_es'], ['fr', 'fr'], ['unknown', 'es_es']]) {
+      const params = new URLSearchParams({game, scenario: 'normal'});
+      if (language !== null) params.set('language', language);
+      let response = await fetch(origin + '/start?' + params, {redirect: 'manual'});
+      if (game === 'eyeofthereels') {
+        response = await fetch(origin + response.headers.get('location'), {redirect: 'manual'});
+      }
+      assert.equal(response.status, 302);
+      const launch = new URL(response.headers.get('location'));
+      assert.equal(launch.searchParams.get('game_name'), game);
+      assert.equal(launch.searchParams.get('language'), expected);
+    }
+  }
   assert.equal((await fetch(origin + '/start?game=invalid')).status, 400);
   const select = await fetch(origin + '/start?game=eyeofthereels', {redirect: 'manual'});
   assert.equal(select.headers.get('location'), '/eyeofthereels/start');
@@ -362,6 +379,7 @@ test('shared /start chooser launches both games on their respective mock APIs', 
   const target = new URL(eyeLaunch.headers.get('location'));
   assert.equal(target.hostname, '127.0.0.1');
   assert.equal(target.searchParams.get('game_name'), 'eyeofthereels');
+  assert.equal(target.searchParams.get('language'), 'es_es');
   assert.equal(target.searchParams.get('apiUrl'), origin + '/eyeofthereels');
   const token = target.searchParams.get('token');
   const headers = {Authorization: 'Bearer ' + token, 'Content-Type': 'application/x-www-form-urlencoded', Origin: 'http://127.0.0.1:82'};
@@ -491,6 +509,81 @@ test('Every paid spin after every EOR pot feature changes all 20 symbols', () =>
       assert.deepEqual(round.bonus_games_won,[]);
       assert.deepEqual(response.next_round,[]);
       previous=current;
+    }
+  }
+});
+
+test('normal rounds and each win preset launch with the expected payout', async t => {
+  const server = createServer();
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => new Promise(resolve => {server.close(resolve); server.closeAllConnections();}));
+  const origin = `http://127.0.0.1:${server.address().port}`;
+  const scenarios = {
+    seariches: {normal: 0, 'regular-win': 0.8, 'medium-win': 12, 'big-win': 22.5, 'super-big-win': 30, 'mega-win': 40},
+    eyeofthereels: {normal: 0, tier1: 1, tier2: 9, tier3: 14, tier4: 17, 'big-win': 27, 'super-big-win': 43, 'mega-win': 64}
+  };
+  const chooser = await (await fetch(origin + '/start')).text();
+  const forms = [...chooser.matchAll(/<form\b[\s\S]*?<\/form>/g)].map(match => match[0]);
+  for (const [game, presets] of Object.entries(scenarios)) {
+    const form = forms.find(html => html.includes(`name="game" value="${game}"`));
+    for (const section of ['Normal Rounds', 'Features', 'Wins', 'PFS Scenarios']) {
+      assert.ok(form.includes(`<legend>${section}</legend>`), `${game} has ${section}`);
+    }
+    for (const [scenario, ratio] of Object.entries(presets)) {
+      assert.ok(form.includes(`name="scenario" value="${scenario}"`), `${game}/${scenario} is in the chooser`);
+      let launch = await fetch(`${origin}/start?game=${game}&scenario=${scenario}`, {redirect: 'manual'});
+      if (game === 'eyeofthereels') {
+        launch = await fetch(origin + launch.headers.get('location'), {redirect: 'manual'});
+      }
+      assert.equal(launch.status, 302);
+      const target = new URL(launch.headers.get('location'));
+      const api = target.searchParams.get('apiUrl');
+      const headers = {Authorization: 'Bearer ' + target.searchParams.get('token')};
+      const post = (path, body = {}) => fetch(api + path, {
+        method: 'POST', headers, body: new URLSearchParams(body)
+      });
+      const play = request_type => post('/api/casino/legacy/slots/play', {request_type, coin_value: 75, num_coins: 10});
+      assert.equal((await play(1)).status, 200);
+      for (const expected of [ratio, 0]) {
+        const response = await play(2);
+        assert.equal(response.status, 200);
+        const {current_round: round, next_round: next} = await response.json();
+        assert.equal(round.spin_type, 'normal');
+        assert.equal(round.win_amount, expected * 750, `${game}/${scenario}`);
+        assert.equal(round.payline_win_amount, round.win_amount);
+        const lineTotal = round.payline_wins.details.split(';').filter(Boolean)
+          .reduce((sum, line) => sum + Number(line.split(':')[1]), 0);
+        assert.equal(lineTotal, round.win_amount);
+        const lars = round.lock_and_respin;
+        if (game === 'eyeofthereels' && expected > 0) {
+          const {evaluate} = require('./eyeofthereels/payouts');
+          const payout = evaluate(round.matrix, 75);
+          const locks = [...new Set(payout.wins.flatMap(win => win.positions))]
+            .sort((a, b) => a - b).map(String);
+          assert.equal(lars.lars_active, true);
+          assert.equal(lars.lars_count, 1);
+          assert.deepEqual(Object.keys(lars.lars_matrices), ['0', '1']);
+          const {0: landing, 1: final} = lars.lars_matrices;
+          assert.equal(final.matrix, round.matrix);
+          assert.equal(round.payline_wins.details, payout.details);
+          assert.equal(evaluate(landing.matrix, 75).total, round.win_amount);
+          assert.deepEqual(landing.locked_positions, locks);
+          assert.deepEqual(final.locked_positions, locks);
+          const landingCells = landing.matrix.replaceAll(';', '');
+          const finalCells = final.matrix.replaceAll(';', '');
+          assert.ok(locks.length > 0 && locks.length < finalCells.length);
+          for (let position = 0; position < finalCells.length; position++) {
+            assert.equal(landingCells[position] === finalCells[position], locks.includes(String(position)));
+          }
+        } else {
+          assert.equal(lars.lars_active, false);
+        }
+        assert.deepEqual(round.bonus_games_won, []);
+        assert.deepEqual(next, []);
+      }
+      assert.equal((await post('/reset')).status, 200);
+      const reset = await (await play(2)).json();
+      assert.equal(reset.current_round.win_amount, ratio * 750);
     }
   }
 });

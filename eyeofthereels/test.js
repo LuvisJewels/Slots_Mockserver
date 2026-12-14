@@ -36,6 +36,7 @@ assert.equal(d.player.balance,99900+sum);assert.equal(init(s).player.balance,d.p
 const app=require('express')();app.use('/mock-api',createRouter('freespins'));
 app.use('/hns-api',createRouter('hns'));
 app.use('/lars-api',createRouter('lock-and-respin'));
+app.use('/stuck-api',createRouter('stuck-issue'));
 const server=app.listen(0,'127.0.0.1',async()=>{
  try {
   const http=require('http');
@@ -60,6 +61,49 @@ const server=app.listen(0,'127.0.0.1',async()=>{
   const repeatInit=await post('/api/casino/legacy/slots/play',{request_type:1},token,true);
   assert.equal(repeatInit.data.player.balance,100000);assert.deepEqual(repeatInit.data.next_round,[]);
   const reset=await post('/reset',{},token);assert.equal(reset.data.player.balance,100000);
+
+  const replayBase = '/stuck-api';
+  const replayLogin = await post('/api/auth/login', {}, undefined, false, replayBase);
+  const replayToken = replayLogin.data.data.access_token;
+  const replayPlay = body => post('/api/casino/legacy/slots/play', body, replayToken, true, replayBase);
+  const replayInit = (await replayPlay({request_type: 1})).data;
+  assert.equal(replayInit.game.default_coin_value, '20');
+  assert.equal(replayInit.next_round.spins_left, 1);
+
+  for (const [type, matrix, frames, win, balance] of [
+    ['freespin', 'ooalk;tqkkt;klnmt;jkkto', 1, 160, 110480],
+    ['normal', 'okktn;qkotq;qsask;ajamk', 0, 0, 110280],
+    ['normal', 'qqqql;qqaqq;aaqat;atama', 6, 1480, 111560],
+    ['respin', 'nnnoa;wnnnn;nlnnn;kqwnt', 5, 4200, 115760]
+  ]) {
+    const result = await replayPlay({request_type: 2, coin_value: 20});
+    assert.equal(result.status, 200);
+    const {current_round: round, next_round: next, player} = result.data;
+    assert.equal(round.spin_type, type);
+    assert.equal(round.matrix, matrix);
+    assert.equal(round.lock_and_respin.lars_count, frames);
+    assert.equal(round.win_amount, win);
+    assert.equal(player.balance, balance);
+    if (frames) {
+      const matrices = Object.values(round.lock_and_respin.lars_matrices);
+      assert.equal(matrices.length, frames + 1);
+      assert.equal(matrices[frames].matrix, matrix);
+      assert.deepEqual(matrices[frames].locked_positions, matrices[frames - 1].locked_positions);
+    }
+    if (type === 'freespin') {
+      assert.equal(round.freespin_state, 1);
+      assert.equal(round.total_fs_win_amount, 10480);
+      assert.deepEqual(next, []);
+    }
+    if (frames === 6) assert.equal(next._defer_award_persist.subGameId, 22);
+    if (type === 'respin') {
+      assert.deepEqual(round.base_features_info.feature_details.replaced_positions, ['0', '2', '6']);
+      assert.deepEqual(next, []);
+    }
+    assert.deepEqual((await replayPlay({request_type: 5})).data, result.data);
+  }
+  assert.equal((await replayPlay({request_type: 2})).data.player.balance, 115560);
+  assert.deepEqual((await replayPlay({request_type: 1})).data.next_round, replayInit.next_round);
 
   const hnsPath = '/api/casino/legacy/slots/play';
   const hnsLogin = await post('/api/auth/login', {username:'hns'}, undefined, false, '/hns-api');

@@ -15,17 +15,17 @@ const PIRATE_FIVE = 25;
 const PIRATE_THREE = 8;
 const PARROT_FOUR = 10;
 
-function deadFreeSpinMatrix(spin, pools = POOLS) {
-  return Array.from({length: FREE_SPIN_ROWS}, (_, row) => pools.map((pool, reel) => {
+function deadFreeSpinMatrix(spin, pools = POOLS, rowCount = FREE_SPIN_ROWS) {
+  return Array.from({length: rowCount}, (_, row) => pools.map((pool, reel) => {
     // Cycle through the three bits of the spin index on each reel.
     const bit = (spin >> ((row + reel) % 3)) & 1;
     return pool[(row + bit) % pool.length];
   }).join('')).join(';');
 }
 
-function makeWin(coin, symbol, factor, rowsByReel) {
+function makeWin(coin, symbol, factor, rowsByReel, rowCount = FREE_SPIN_ROWS) {
   const positions = [];
-  const matrix = deadFreeSpinMatrix(0).split(';').map((row, rowIndex) =>
+  const matrix = deadFreeSpinMatrix(0, POOLS, rowCount).split(';').map((row, rowIndex) =>
     [...row].map((filler, reel) => {
       if (!rowsByReel[reel]?.includes(rowIndex)) return filler;
       positions.push(rowIndex * POOLS.length + reel);
@@ -81,4 +81,4 @@ function triggerFreeSpins(session, round) {
   return next;
 }
 
-module.exports = {BASE_WAYS, FREE_SPIN_WAYS, POOLS, triggerFreeSpins, playFreeSpins};
+module.exports = {BASE_WAYS, FREE_SPIN_WAYS, POOLS, makeWin, triggerFreeSpins, playFreeSpins};

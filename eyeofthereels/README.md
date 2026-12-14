@@ -76,3 +76,20 @@ Symbol Upgrade (F3) upgrades K to Cat (`m`) at visible positions 10, 6, and 12: 
 Choose `expanding-wilds` in the launcher or open `/start?game=eyeofthereels&scenario=expanding-wilds`. The paid spin returns the supplied F2 trigger matrix `kamak;knqoo;jnnnn;jomnn`, subscript position `11`, and one basefeature award (subgame 21). The free feature response expands reels 2 and 4 in full, recorded as `exp_wild_positions: ["1,6,11,16", "3,8,13,18"]`. Applying those expansions to `original_matrix` reproduces LARS frame 0 exactly.
 
 The landing `owowo;qwown;owowo;mwnwo` pays thirteen five-symbol O lines: 195× coin value, or **19.5× bet**, below the 20× big-win threshold. Reel 2 stays fully locked. The second tall wild (reel 4) shows active LARS cells only on rows 1 and 3 (positions `3,13`); rows 2 and 4 (`8,18`) stay wild and contribute to the 19.5× payout but are excluded from `locked_positions` for this visual fixture. One cached respin changes only unlocked position 5, producing `owowo;jwown;owowo;mwnwo` with identical wins and locks, ending LARS (`lars_count: 1`). The payout is credited once; later paid spins lose, and resetting replays the trigger. Default bet remains EUR 100.
+
+## Stuck Issue Replay
+
+Choose **Stuck Issue Replay** on the launcher or open
+`/start?game=eyeofthereels&scenario=stuck-issue`. Initialization resumes a
+level-4 free-spin feature with one spin remaining and €103.20 already won.
+The scenario defaults to a €2 bet.
+
+| Play response | Outcome at €2 |
+| --- | --- |
+| 1 | Final free spin, one cached Lock & Respin, €1.60 won at 4×, €104.80 total free-spin win credited |
+| 2 | Paid spin loses |
+| 3 | Paid spin wins €14.80, plays six cached Lock & Respins and awards an F3 Symbol Upgrade respin |
+| 4 | Free F3 respin upgrades J to N, plays five cached Lock & Respins and credits €42.00 |
+
+The play endpoint returns the regular game response with the captured matrices
+and lock positions. Further paid spins lose. Reset or relaunch to replay.

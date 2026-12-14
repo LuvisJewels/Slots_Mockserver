@@ -2,12 +2,26 @@
 const http = require('node:http');
 const {setTimeout: delay} = require('node:timers/promises');
 const {randomBytes, randomInt} = require('node:crypto');
-const chooser = require('node:fs').readFileSync(require('node:path').join(__dirname, 'start.html'));
+const {languageOptions, launchLanguage} = require('./launch-languages');
+const chooser = require('node:fs').readFileSync(require('node:path').join(__dirname, 'start.html'), 'utf8')
+  .replaceAll('<!-- LANGUAGE_OPTIONS -->', languageOptions);
+const {createApp: createBisonMock} = require('./bisonstampede/server');
 const {createApp: createEyeMock} = require('./eyeofthereels/server');
-const {BASE_WAYS, FREE_SPIN_WAYS, POOLS, triggerFreeSpins, playFreeSpins} = require('./free-spins');
+const {BASE_WAYS, FREE_SPIN_WAYS, POOLS, makeWin, triggerFreeSpins, playFreeSpins} = require('./free-spins');
 const {triggerHns, playHns} = require('./hold-and-spin');
-const {playWildMultiplier} = require('./wild-multiplier');
+const {playWildMultiplier, playBaseWin} = require('./wild-multiplier');
+const {PFS_SCENARIOS, getPromotionalRoundFixture, configurePromotionalScenario, awardAfterCashSpin, phase1aInit, phase1aAction, phase1aSpin, playPromotionalAction} = require('./promotional-spins');
+const WIN_SCENARIOS = {
+  'regular-win': {play: seaWin([1, 1, 1]), mode: 'regular-win'},
+  'medium-win': {play: seaWin([2, 4, 1, 1]), mode: 'medium-win'},
+  'big-win': {play: seaWin([3, 3, 1, 1, 1]), mode: 'big-win'},
+  'super-big-win': {play: seaWin([3, 4, 1, 1, 1]), mode: 'super-big-win'},
+  'mega-win': {play: seaWin([4, 4, 1, 1, 1]), mode: 'mega-win'}
+};
 const SCENARIOS = {
+  pfs: {play: (session, round) => { round.matrix = noWinMatrix(); return []; }, mode: 'promotional-spins'},
+  normal: {play: playNormalRound, mode: 'normal'},
+  ...WIN_SCENARIOS,
   freespins: {play: triggerFreeSpins, mode: 'freespins-then-dead-spins'},
   hns: {play: triggerHns, mode: 'hns-then-dead-spins'},
   'wild-multiplier': {play: playWildMultiplier, mode: 'wild-multiplier-then-dead-spins'}
@@ -28,6 +42,27 @@ const copy = value => JSON.parse(JSON.stringify(value));
 // can form, even in either direction. No scatter, wild, COR or feature symbols.
 function noWinMatrix() {
   return Array.from({length: 4}, () => POOLS.map(pool => pool[randomInt(pool.length)]).join('')).join(';');
+}
+function playNormalRound(session, round, result) {
+  const stake = session.coin * session.coins;
+  if (stake > session.balance) throw new Error('Insufficient mock balance');
+  round.matrix = result?.matrix ?? noWinMatrix();
+  round.win_amount = round.payline_win_amount = result?.win ?? 0;
+  round.payline_wins.details = result?.details ?? '';
+  session.balance += round.win_amount - stake;
+  return [];
+}
+
+function seaWin(counts) {
+  // Pirate awards for three, four and five matching reels.
+  const factor = [8, 15, 25][counts.length - 3];
+  const rows = counts.map(count => Array.from({length: count}, (_, row) => row));
+  return (session, round) => {
+    if (session.coins !== Number(GAME.fixed_coins)) {
+      throw new Error('Sea Riches win presets require 10 coins per spin');
+    }
+    return playNormalRound(session, round, makeWin(session.coin, 'l', factor, rows, 4));
+  };
 }
 function createSession(username = 'mock-player', scenario = 'freespins') {
   return {username, scenario, round: 90000000, spinIndex: 0, coin: DEFAULT_COIN_VALUE, coins: Number(GAME.default_coins), matrix: noWinMatrix(), balance: BALANCE, freeSpins: null, hns: null, last: null};
@@ -64,9 +99,15 @@ function spin(s, input) {
     lock_and_respin: {lars_active: false, lars_count: 0, lars_matrices: []}
   };
   let next = [];
+  const fixture = getPromotionalRoundFixture(s);
   if (s.freeSpins) next = playFreeSpins(s, round);
   else if (s.hns) next = playHns(s, round);
-  else if (s.spinIndex === 0) next = SCENARIOS[s.scenario].play(s, round);
+  else if (fixture === 'win' || fixture === 'big-win') next = playBaseWin(s, round, fixture === 'big-win');
+  else if (fixture === 'feature') next = playWildMultiplier(s, round);
+  else if (fixture === 'loss') round.matrix = noWinMatrix();
+  else if (s.promotion?.status === 'active' && s.promotion.remaining === 6) next = playWildMultiplier(s, round);
+  else if (s.scenario === 'normal' || s.spinIndex === 0) next = (SCENARIOS[s.scenario] || SCENARIOS.pfs).play(s, round);
+  else if (Object.hasOwn(WIN_SCENARIOS, s.scenario)) next = playNormalRound(s, round);
   else round.matrix = noWinMatrix();
   s.matrix = round.matrix;
   s.round = round.round_id;
@@ -83,6 +124,7 @@ function spin(s, input) {
 function createServer() {
   const sessions = new Map();
   const eyeMock = createEyeMock();
+  const bisonMock = createBisonMock();
   return http.createServer(async (req, res) => {
     const url = new URL(req.url, 'http://' + req.headers.host);
     const origin = req.headers.origin;
@@ -103,11 +145,18 @@ function createServer() {
     const json = (code, data) => {res.writeHead(code, {'Content-Type': 'application/json'});res.end(JSON.stringify(data));};
     const newToken = (username, scenario) => {
       const token = 'mock-' + randomBytes(16).toString('hex');
-      sessions.set(token, createSession(username, scenario)); return token;
+      const session = createSession(username, scenario);
+      configurePromotionalScenario(session, token, GAME.game_id, scenario);
+      sessions.set(token, session); return token;
     };
     try {
       if (req.method === 'OPTIONS') {res.writeHead(204); return res.end();}
       // Keep the existing Eye scenario and sessions separate from Seariches.
+      if (url.pathname.startsWith('/bisonstampede/')) {
+        req.mockApiBasePath = '/bisonstampede';
+        req.url = url.pathname.slice('/bisonstampede'.length) + url.search;
+        return bisonMock(req, res);
+      }
       if (url.pathname.startsWith('/eyeofthereels/')) {
         req.mockApiBasePath = '/eyeofthereels';
         req.url = url.pathname.slice('/eyeofthereels'.length) + url.search;
@@ -120,18 +169,22 @@ function createServer() {
           res.writeHead(200, {'Content-Type': 'text/html; charset=utf-8'});
           return res.end(chooser);
         }
-        if (selected === 'eyeofthereels') {
-          const scenario = url.searchParams.get('scenario');
-          const query = scenario === null ? '' : '?' + new URLSearchParams({scenario});
-          res.writeHead(302, {Location: '/eyeofthereels/start' + query}); return res.end();
+        if (selected === 'eyeofthereels' || selected === 'bisonstampede') {
+          const params = new URLSearchParams();
+          for (const key of ['scenario', 'language']) {
+            const value = url.searchParams.get(key);
+            if (value !== null) params.set(key, value);
+          }
+          const query = params.toString();
+          res.writeHead(302, {Location: '/' + selected + '/start' + (query ? '?' + query : '')}); return res.end();
         }
-        if (selected !== 'seariches') return json(400, {error_message: 'Choose Seariches or Eye of the Reels'});
+        if (selected !== 'seariches') return json(400, {error_message: 'Choose Sea Riches, Eye of the Reels or Bison Stampede'});
         const scenario = url.searchParams.get('scenario') ?? 'freespins';
-        if (!Object.hasOwn(SCENARIOS, scenario)) return json(400, {error_message: 'Choose freespins, hns or wild-multiplier'});
+        if (!Object.hasOwn(SCENARIOS, scenario) && !PFS_SCENARIOS.includes(scenario)) return json(400, {error_message: 'Unknown Sea Riches scenario'});
         const token = newToken('mock-player', scenario);
         const target = new URL('/playstudio-slotengine/gameLauncher.html', process.env.MOCK_CLIENT_ORIGIN || `http://${url.hostname}:82`);
         target.search = new URLSearchParams({amount_type: '1', full_site_code: 'PSDEV', username: 'mock-player',
-          category: 'slots', language: 'en', game_name: 'seariches', jurisdiction: 'MGA', env: 'lcl', token,
+          category: 'slots', language: launchLanguage(url.searchParams.get('language')), game_name: 'seariches', jurisdiction: 'MGA', env: 'lcl', token,
           psServer: '1', apiUrl: url.origin});
         res.writeHead(302, {Location: target.href}); return res.end();
       }
@@ -149,27 +202,38 @@ function createServer() {
       const token = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');
       let s = sessions.get(token);
       if (!s) return json(401, {error_number: 1, error_message: 'Open /start to create a mock session.'});
-      if (req.method === 'GET' && url.pathname === '/state') return json(200, {game: 'seariches', mode: SCENARIOS[s.scenario].mode, spinIndex: s.spinIndex, balance: s.balance, totalWin: s.freeSpins?.totalWin ?? s.balance - BALANCE, spinsLeft: s.freeSpins?.left ?? s.hns?.left ?? 0});
+      if (req.method === 'GET' && url.pathname === '/state') return json(200, {game: 'seariches', mode: SCENARIOS[s.scenario]?.mode || s.scenario, spinIndex: s.spinIndex, balance: s.balance, totalWin: s.freeSpins?.totalWin ?? s.balance - BALANCE, spinsLeft: s.freeSpins?.left ?? s.hns?.left ?? 0});
       if (req.method === 'POST' && url.pathname === '/api/auth/v1/refreshToken') return json(200, {access_token: token, refresh_token: token});
       if (req.method === 'POST' && /^\/game\/launch\/\d+$/.test(url.pathname)) {
         if (body.gameName && body.gameName !== 'seariches') return json(400, {error_number: 1, error_message: 'This mock supports Seariches only'});
-        s = createSession(s.username, s.scenario); sessions.set(token, s);
+        if (!s.promotionalScenario) { s = createSession(s.username, s.scenario); sessions.set(token, s); }
         return json(200, {data: {errorCode: 0, gameSessionId: token, gameName: 'seariches', player: player(s), balance: BALANCE}});
       }
       if (req.method === 'POST' && url.pathname === '/reset') {
-        s = createSession(s.username, s.scenario); sessions.set(token, s); return json(200, init(s));
+        s = createSession(s.username, s.scenario);
+        configurePromotionalScenario(s, token, GAME.game_id, s.scenario);
+        sessions.set(token, s);
+        return json(200, phase1aInit(s, init(s)));
       }
       if (req.method === 'POST' && url.pathname === '/api/casino/legacy/slots/play') {
         if (body.game_name && body.game_name !== 'seariches') return json(400, {error_number: 1, error_message: 'This mock supports Seariches only'});
+        const promotional = body.action ? phase1aAction(s, body) :
+          Number(body.request_type) === 2 && phase1aSpin(s, body, () => spin(s, {coin_value: 10, num_coins: 10}));
+        if (promotional) return json(promotional.code, promotional.data);
+        if (body.pfs_operation) {
+          const result = playPromotionalAction(s, body, () => spin(s, {coin_value: 10, num_coins: 10}));
+          return json(result.code, result.data);
+        }
         if (Number(body.request_type) === 1) {
-          s = createSession(s.username, s.scenario); sessions.set(token, s); return json(200, init(s));
+          if (!s.promotionalScenario) { s = createSession(s.username, s.scenario); sessions.set(token, s); }
+          return json(200, phase1aInit(s, init(s), String(body.amount_type) === '3'));
         }
         if (Number(body.request_type) === 5) return json(200, s.last || init(s));
         if (Number(body.request_type) === 2) {
           const isHnsRespin = Boolean(s.hns);
           const result = spin(s, body);
           if (isHnsRespin) await delay(HNS_RESPONSE_DELAY_MS);
-          return json(200, result);
+          return json(200, awardAfterCashSpin(s, result));
         }
         return json(400, {error_number: 1, error_message: 'Only init, spins and acknowledgments are supported.'});
       }
