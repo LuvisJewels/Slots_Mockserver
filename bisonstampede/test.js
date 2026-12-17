@@ -7,7 +7,7 @@ const spin = s => play(s, {coin_value: 10, num_coins: 100});
 
 test('normal Bison starts and stops on the preview grid every time', () => {
   const s = createSession('preview', 'normal');
-  const grid = 'laqkl;kjmjq;lajkk;aqkma';
+  const grid = 'laqkn;kmjlq;najkk;aqkma';
   assert.equal(init(s).previous_round.matrix, grid);
   for (let i = 0; i < 5; i++) {
     assert.equal(spin(s).current_round.matrix, grid);
