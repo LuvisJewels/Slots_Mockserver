@@ -36,7 +36,13 @@
 <main>
   <small>Local mock server</small>
   <h1>Choose a game flow</h1>
-  <p>Select a flow under either game, then launch a fresh test session.</p>
+  <p>Launch Bison directly or choose a flow for another game.</p>
+  <form action="/start" method="get">
+    <input type="hidden" name="game" value="bisonstampede">
+    <input type="hidden" name="language" value="en">
+    <h2>Bison</h2>
+    <button type="submit">Launch Bison</button>
+  </form>
   <form action="/start" method="get">
     <input type="hidden" name="game" value="seariches">
     <h2>Sea Riches</h2>
@@ -96,27 +102,6 @@
       </select>
     </label>
     <button type="submit">Launch Sea Riches</button>
-  </form>
-  <form action="/start" method="get">
-    <input type="hidden" name="game" value="bisonstampede">
-    <h2>Bison Stampede</h2>
-    <label>Scenario
-      <select name="scenario">
-        <option value="normal">Normal</option>
-        <option value="base-win">Base Win</option>
-        <option value="coins-no-trigger">Coins No Trigger</option>
-        <option value="gold-rush">Gold Rush</option>
-        <option value="mega-grid">Mega Grid</option>
-        <option value="cash-stampede">Cash Stampede</option>
-        <option value="scatter-gold-rush">Scatter Gold Rush</option>
-        <option value="scatter-mega-grid">Scatter Mega Grid</option>
-        <option value="scatter-cash-stampede">Scatter Cash Stampede</option>
-        <option value="hns-five">Hns Five</option>
-        <option value="hns">Hns</option>
-        <option value="hns-grand">Hns Grand</option>
-      </select>
-    </label>
-    <button type="submit">Launch Bison Stampede</button>
   </form>
   <form action="/start" method="get">
     <input type="hidden" name="game" value="eyeofthereels">

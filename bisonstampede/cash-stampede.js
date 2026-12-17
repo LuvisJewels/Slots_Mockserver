@@ -3,7 +3,7 @@
 const ROWS = 4;
 const COLUMNS = 5;
 const CELL_COUNT = ROWS * COLUMNS;
-const LANDING_SYMBOLS = 'ajklmnopqt';
+const LANDING_SYMBOLS = 'ajklmnopq';
 const CASH_MULTIPLIERS = [0.25, 0.5, 0.75, 1, 1.5, 2];
 const pick = (items, random) => items[Math.floor(random() * items.length)];
 

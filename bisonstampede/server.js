@@ -7,6 +7,8 @@ const {createCashStampedeMatrix, playCashStampede, ROWS, COLUMNS} = require('./c
 
 const GAME_ID = 111030002;
 const BALANCE = 100000;
+// l and m are the two available bulls. Each segment is one visible row.
+const PREVIEW = 'laqkl;kjmjq;lajkk;aqkma';
 const BASE = 'jklmn;klmnj;lmnjk;mnjkl';
 const BASE_WAYS = String(ROWS ** COLUMNS);
 const WIN = 'mmmnj;kljmk;ljnjl;mnjkl';
@@ -48,11 +50,14 @@ function session(username, scenario) {
   return {username, scenario, balance: BALANCE, sequence: 0, roundId: 90000000,
     feature: null, last: null, retries: new Map()};
 }
+function baseMatrix(s) {
+  return s.scenario === 'normal' ? PREVIEW : BASE;
+}
 function init(s) {
   const last = s.last?.current_round;
   return {player: player(s), game: game(), current_round: last ?? [],
     next_round: s.last?.next_round ?? [], promo_details: [], misc: {rng: 'local_mock'},
-    previous_round: {round_id: s.roundId, matrix: last?.matrix ?? BASE,
+    previous_round: {round_id: s.roundId, matrix: last?.matrix ?? baseMatrix(s),
       win_amount: last?.win_amount ?? 0, coin_value: last?.coin_value ?? '10',
       num_coins: '100', num_paylines: BASE_WAYS, bonus_details: [],
       other_details: {cor_positions: last?.extra.cor_positions ?? [],
@@ -60,7 +65,7 @@ function init(s) {
         holdnspin: s.feature?.mode === 'holdnspin' ? last?.bonus_games_won[0] : undefined}}};
 }
 function createRound(s, coin, spinType) {
-  return {round_id: s.roundId + 1, matrix: BASE, spin_type: spinType, parent_type: null,
+  return {round_id: s.roundId + 1, matrix: baseMatrix(s), spin_type: spinType, parent_type: null,
     coin_value: String(coin), num_coins: '100', num_paylines: BASE_WAYS, win_amount: 0,
     payline_win_amount: 0, payline_wins: {details: ''}, bonus_games_won: [],
     screen_wins: [], multipliers: [], post_matrix_info: [], lock_and_respin: {lars_active: false},
@@ -86,8 +91,9 @@ function start(s, r, coin, stake) {
         r.matrix = replace(r.matrix, [trigger.position], trigger.symbol);
         r.extra.bison.potTrigger = trigger;
       }
+      const awarded = mode === 'cashStampede' ? 1 : 10;
       s.feature = {id: randomUUID(), mode, source: r.extra.bison.source, coin, stake,
-        left: 10, awarded: 10, step: 0, total: 0, orbs: 0};
+        left: awarded, awarded, step: 0, total: 0, orbs: 0};
       if (mode === 'cashStampede') {
         Object.assign(r.extra.bison, {featureId: s.feature.id, rows: ROWS, cashPot: 0});
       }
@@ -249,7 +255,7 @@ function createApp() {
     const url = new URL('/playstudio-slotengine/gameLauncher.html',
       process.env.MOCK_CLIENT_ORIGIN || req.protocol + '://' + req.hostname + ':82');
     url.search = new URLSearchParams({amount_type: '1', full_site_code: 'PSDEV',
-      username: 'mock-player', category: 'slots', language: launchLanguage(req.query.language),
+      username: 'mock-player', category: 'slots', language: launchLanguage(req.query.language ?? 'en'),
       game_name: 'bisonstampede', jurisdiction: 'MGA', env: 'lcl', token, psServer: '1',
       apiUrl: origin + (req.mockApiBasePath || '')});
     return res.redirect(url.href);

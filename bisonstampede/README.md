@@ -1,7 +1,8 @@
 # Bison Stampede mock
 
 Run `npm start` from Slots_Mockserver, then open http://localhost:8084/start.
-Choose a Bison scenario or use `/start?game=bisonstampede&scenario=hns-grand`.
+Click **Launch Bison** for the English base game, or open `/start?game=bisonstampede`.
+Other scripted scenarios remain available by URL, for example `/start?game=bisonstampede&scenario=hns-grand`.
 The first paid spin begins the script. Start a fresh launcher session to replay,
 or POST to `/bisonstampede/reset` with the session bearer token.
 
@@ -9,17 +10,16 @@ The mock declares game ID `111030002` and slug `bisonstampede`. The existing
 client can still send its current request game ID. This isolated handler selects
 the game via the launcher/API base path.
 
-- **Normal / Base Win** — 5×3 loss or a 2× scripted ways win.
+- **Normal** — the same 5×4 preview grid on launch and every spin.
+- **Base Win** — a 2× scripted ways win.
 - **Coins No Trigger** — all three colour positions, base play continues.
 - **Gold Rush** — collect four orbs, then one; the fifth grants two spins.
   Subsequent spins exercise the ladder and its eight-level fixture cap.
 - **Mega Grid** — 5×5 with 2× + 3× on a single way and an off-way 5×, then a standalone 5×.
 - **Cash Stampede** (also `coin-stampede`) — a cash symbol on the 5×4 base grid
-  starts ten Cash Stampede free spins. Each fixed 5×4 spin turns four landed cells into random cash values and
-  two into mines. One to three bulls start together on the track. Some cross the reels,
-  collecting cash or losing their own carried amount when a mine explodes. A
-  bull banks what it still carries when it exits. Shared cells resolve by arrival time, with ties resolved in route order. The first three spins cover
-  safe mines, a blast, a track-only run, and a three-bull run. Later routes vary.
+  starts one Cash Stampede free spin. On the 5×4 grid, four landed cells become
+  random cash values and two become mines. Bulls bank the cash they carry off
+  the grid. Shared cells resolve by arrival time, with ties resolved in route order.
 - **Scatter variants** — three scatters start the explicitly selected pot.
 - **HNS Five / HNS / HNS Grand** — five COR stay in base; six enter. Miss, then
   land three jackpot symbols and reset to three. The remaining cells land in
