@@ -8,7 +8,7 @@ const {createCashStampedeMatrix, playCashStampede, ROWS, COLUMNS} = require('./c
 const GAME_ID = 111030002;
 const BALANCE = 100000;
 // l = Swagger, m = Knockout, n = Thinker. Each segment is one visible row.
-const PREVIEW = 'laqkn;kjmjq;najkk;aqkma';
+const PREVIEW = 'laqkn;kjmjq;lajkk;aqkma';
 const BASE = 'jklmn;klmnj;lmnjk;mnjkl';
 const BASE_WAYS = String(ROWS ** COLUMNS);
 const WIN = 'mmmnj;kljmk;ljnjl;mnjkl';
