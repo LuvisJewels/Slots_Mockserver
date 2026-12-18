@@ -3,6 +3,8 @@ const {test} = require('node:test');
 const assert = require('node:assert/strict');
 const {createSession, init, play, SCENARIOS} = require('./server');
 const {ROWS, COLUMNS} = require('./cash-stampede');
+const {createCashPot} = require('./cash-pot');
+const potConfig = require('./cash-pot.config.json');
 const spin = s => play(s, {coin_value: 10, num_coins: 100});
 
 test('every fresh Bison mock session starts with the same visible rows', () => {
@@ -27,7 +29,8 @@ test('direct Bison keeps the preview and settles one cash pot per spin', () => {
     const cells = r.matrix.replaceAll(';', '');
     assert.equal(cells.indexOf('v'), trigger);
     assert.equal(cells.lastIndexOf('v'), trigger);
-    assert.equal(coins[0].position, trigger);
+    assert.ok(coins.length >= potConfig.minCoins && coins.length <= potConfig.maxCoins);
+    assert.ok(coins.every(c => c.position < ROWS * COLUMNS - 1));
     assert.equal(new Set(coins.map(c => c.position)).size, coins.length);
     assert.ok(coins.every(c => cells[c.position] && c.value > 0));
     assert.equal(r.win_amount, coins.reduce((sum, c) => sum + c.value, 0));
@@ -39,9 +42,49 @@ test('direct Bison keeps the preview and settles one cash pot per spin', () => {
     assert.equal(s.balance, before - coin * 100 + r.win_amount);
     assert.equal(s.last.current_round, r);
     assert.equal(s.feature, null);
-    assert.deepEqual(coins.map(c => c.position), [12, 19, 10, 6, 3]);
-    assert.deepEqual(coins.map(c => c.value), [25, 25, 25, 50, 75].map(n => n * coin));
+    assert.equal(r.win_amount, 200 * coin);
   }
+});
+
+test('cash pot supports both count limits, unique positions and no bottom-right coin', () => {
+  const limit = ROWS * COLUMNS - 1;
+  const settings = {minCoins: 1, maxCoins: limit, trigger: 12};
+  for (let n = 1; n <= limit; n++) {
+    const {coins} = createCashPot(10, () => (n - 0.5) / limit, settings);
+    assert.equal(coins.length, n);
+    assert.equal(new Set(coins.map(c => c.position)).size, n);
+    assert.ok(coins.every(c => c.position >= 0 && c.position < limit && c.value > 0));
+    assert.equal(coins.reduce((sum, c) => sum + c.value, 0), 2000);
+  }
+  assert.equal(createCashPot(10, () => 0, settings).coins[0].position, 0);
+  assert.equal(createCashPot(10, () => 0.999, settings).coins[0].position, limit - 1);
+  for (const invalid of [{minCoins: 0}, {maxCoins: limit + 1}, {minCoins: 5, maxCoins: 4}, {trigger: limit}]) {
+    assert.throws(() => createCashPot(10, Math.random, {...settings, ...invalid}), RangeError);
+  }
+});
+
+test('cash-pot bull enters from bottom right and walks through every award', () => {
+  const paths = new Set();
+  for (let count = 1; count < ROWS * COLUMNS; count++) {
+    for (const draw of [0, 0.37, 0.999]) {
+      const settings = {minCoins: count, maxCoins: count, trigger: 12};
+      const {coins, bullPath} = createCashPot(10, () => draw, settings);
+      const remaining = new Set(coins.map(c => c.position));
+      assert.equal(bullPath[0], ROWS * COLUMNS - 1);
+      for (let i = 1; i < bullPath.length; i++) {
+        const a = bullPath[i - 1], b = bullPath[i];
+        assert.ok(Number.isInteger(b) && b >= 0 && b < ROWS * COLUMNS);
+        const dx = Math.abs(a % COLUMNS - b % COLUMNS);
+        const dy = Math.abs(Math.floor(a / COLUMNS) - Math.floor(b / COLUMNS));
+        assert.equal(dx + dy, 1);
+        remaining.delete(b);
+        if (!remaining.size) assert.equal(i, bullPath.length - 1);
+      }
+      assert.equal(remaining.size, 0);
+      if (count === 5) paths.add(bullPath.join(','));
+    }
+  }
+  assert.ok(paths.size > 1);
 });
 
 test('legacy Bison keeps its original spin result and ten-spin Cash Stampede', () => {

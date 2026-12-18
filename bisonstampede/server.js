@@ -5,6 +5,8 @@ const {randomUUID} = require('node:crypto');
 const {launchLanguage} = require('../launch-languages');
 const {createCashStampedeMatrix, playCashStampede, ROWS, COLUMNS} = require('./cash-stampede');
 
+const {createCashPot} = require('./cash-pot');
+
 const GAME_ID = 111030002;
 const BALANCE = 100000;
 // l = Swagger, m = Knockout, n = Thinker. Each segment is one visible row.
@@ -115,13 +117,10 @@ function start(s, r, coin, stake) {
     }
   }
   if (!s.legacy && s.scenario === 'normal') {
-    // Row-major positions. The first coin fills the space left by the collected pot.
-    const positions = [12, 19, 10, 6, 3];
-    const values = [25, 25, 25, 50, 75];
-    r.matrix = replace('qjklj;mjqka;akqjn;lqakj', [positions[0]], POT_TRIGGERS.cashStampede.symbol);
-    const coins = positions.map((position, i) => ({position, value: coin * values[i]}));
-    r.extra.bison = {mode: 'cashPot', trigger: positions[0], coins};
-    r.win_amount = coins.reduce((total, item) => total + item.value, 0);
+    const pot = createCashPot(coin);
+    r.matrix = replace('qjklj;mjqka;akqjn;lqakj', [pot.trigger], POT_TRIGGERS.cashStampede.symbol);
+    r.extra.bison = pot;
+    r.win_amount = pot.coins.reduce((total, item) => total + item.value, 0);
   }
   if (scenario === 'base-win') {
     r.matrix = WIN;

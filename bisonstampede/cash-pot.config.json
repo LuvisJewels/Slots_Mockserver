@@ -1,0 +1,5 @@
+{
+  "minCoins": 5,
+  "maxCoins": 8,
+  "trigger": 12
+}

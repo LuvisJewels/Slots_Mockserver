@@ -125,4 +125,4 @@ function playCashStampede(matrix, stake, step, potBefore, random = Math.random) 
   return {rows: ROWS, columns: COLUMNS, cash, mines, bulls, potBefore, potAfter: pot, award: pot - potBefore};
 }
 
-module.exports = {createCashStampedeMatrix, playCashStampede, ROWS, COLUMNS};
+module.exports = {createCashStampedeMatrix, playCashStampede, samplePositions, ROWS, COLUMNS};
