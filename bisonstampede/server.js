@@ -8,7 +8,7 @@ const {createCashStampedeMatrix, playCashStampede, ROWS, COLUMNS} = require('./c
 const GAME_ID = 111030002;
 const BALANCE = 100000;
 // l = Swagger, m = Knockout, n = Thinker. Each segment is one visible row.
-const PREVIEW = 'laqkn;kjmjq;lajkk;aqkma';
+const PREVIEW = 'laqkn;kjmjq;najkk;aqkma';
 const BASE = 'jklmn;klmnj;lmnjk;mnjkl';
 const BASE_WAYS = String(ROWS ** COLUMNS);
 const WIN = 'mmmnj;kljmk;ljnjl;mnjkl';
@@ -46,19 +46,21 @@ function game() {
     fixed_coins: '100', default_coin_value: '10', coin_values: COINS.join(';'),
     paylines_type: 'fixed', num_paylines: BASE_WAYS, num_paylines_fs: BASE_WAYS, extra_info: {}};
 }
-function session(username, scenario) {
-  return {username, scenario, balance: BALANCE, sequence: 0, roundId: 90000000,
+function session(username, scenario, legacy = false) {
+  return {username, scenario, legacy, balance: BALANCE, sequence: 0, roundId: 90000000,
     feature: null, last: null, retries: new Map()};
 }
 function baseMatrix(s) {
-  return s.scenario === 'normal' ? PREVIEW : BASE;
+  return !s.legacy && s.scenario === 'normal' ? PREVIEW : BASE;
 }
 function init(s) {
-  const last = s.last?.current_round;
+  // Reopen the direct cash-pot demo on its preview without resetting the wallet or retry history.
+  const preview = !s.legacy && s.scenario === 'normal';
+  const last = preview ? undefined : s.last?.current_round;
   return {player: player(s), game: game(), current_round: last ?? [],
-    next_round: s.last?.next_round ?? [], promo_details: [], misc: {rng: 'local_mock'},
-    previous_round: {round_id: s.roundId, matrix: last?.matrix ?? baseMatrix(s),
-      win_amount: last?.win_amount ?? 0, coin_value: last?.coin_value ?? '10',
+    next_round: preview ? [] : s.last?.next_round ?? [], promo_details: [], misc: {rng: 'local_mock'},
+    previous_round: {round_id: s.roundId, matrix: last?.matrix ?? PREVIEW,
+      win_amount: last?.win_amount ?? 0, coin_value: s.last?.current_round.coin_value ?? '10',
       num_coins: '100', num_paylines: BASE_WAYS, bonus_details: [],
       other_details: {cor_positions: last?.extra.cor_positions ?? [],
         bison: s.feature ? last?.extra.bison : undefined,
@@ -91,7 +93,7 @@ function start(s, r, coin, stake) {
         r.matrix = replace(r.matrix, [trigger.position], trigger.symbol);
         r.extra.bison.potTrigger = trigger;
       }
-      const awarded = mode === 'cashStampede' ? 1 : 10;
+      const awarded = mode === 'cashStampede' && !s.legacy ? 1 : 10;
       s.feature = {id: randomUUID(), mode, source: r.extra.bison.source, coin, stake,
         left: awarded, awarded, step: 0, total: 0, orbs: 0};
       if (mode === 'cashStampede') {
@@ -111,6 +113,15 @@ function start(s, r, coin, stake) {
         cells: new Map(cells.map(position => [position, {value: stake}]))};
       return writeHns(s, r);
     }
+  }
+  if (!s.legacy && s.scenario === 'normal') {
+    // Row-major positions. The first coin fills the space left by the collected pot.
+    const positions = [12, 19, 10, 6, 3];
+    const values = [25, 25, 25, 50, 75];
+    r.matrix = replace('qjklj;mjqka;akqjn;lqakj', [positions[0]], POT_TRIGGERS.cashStampede.symbol);
+    const coins = positions.map((position, i) => ({position, value: coin * values[i]}));
+    r.extra.bison = {mode: 'cashPot', trigger: positions[0], coins};
+    r.win_amount = coins.reduce((total, item) => total + item.value, 0);
   }
   if (scenario === 'base-win') {
     r.matrix = WIN;
@@ -154,7 +165,7 @@ function playFree(s, r) {
       ways(r, f.stake * 5, [0, 1, 2]);
     }
   } else if (f.mode === 'cashStampede') {
-    r.matrix = createCashStampedeMatrix();
+    r.matrix = createCashStampedeMatrix(Math.random, s.legacy);
     const stampede = playCashStampede(r.matrix, f.stake, f.step, f.total);
     bison.stampede = stampede;
     bison.cashPot = stampede.potAfter;
@@ -240,9 +251,9 @@ function play(s, input) {
 function createApp() {
   const app = express();
   const sessions = new Map();
-  const newSession = (username, scenario) => {
+  const newSession = (username, scenario, legacy) => {
     const token = 'mock-' + randomUUID();
-    sessions.set(token, session(username || 'mock-player', scenario));
+    sessions.set(token, session(username || 'mock-player', scenario, legacy));
     return token;
   };
   app.use(express.json(), express.urlencoded({extended: false}));
@@ -250,12 +261,13 @@ function createApp() {
   app.get('/start', (req, res) => {
     const scenario = req.query.scenario ?? 'normal';
     if (!SCENARIOS.includes(scenario)) return res.status(400).json({error_message: 'Unknown Bison scenario'});
-    const token = newSession('mock-player', scenario);
+    const legacy = req.query.version === 'legacy';
+    const token = newSession('mock-player', scenario, legacy);
     const origin = req.protocol + '://' + req.get('host');
     const url = new URL('/playstudio-slotengine/gameLauncher.html',
       process.env.MOCK_CLIENT_ORIGIN || req.protocol + '://' + req.hostname + ':82');
     url.search = new URLSearchParams({amount_type: '1', full_site_code: 'PSDEV',
-      username: 'mock-player', category: 'slots', language: launchLanguage(req.query.language ?? 'en'),
+      username: 'mock-player', category: 'slots', language: launchLanguage(req.query.language ?? (legacy ? 'es_es' : 'en')),
       game_name: 'bisonstampede', jurisdiction: 'MGA', env: 'lcl', token, psServer: '1',
       apiUrl: origin + (req.mockApiBasePath || '')});
     return res.redirect(url.href);
@@ -278,7 +290,7 @@ function createApp() {
     gameSessionId: req.mockToken, gameName: 'bisonstampede', gameId: GAME_ID,
     player: player(req.mockSession), balance: req.mockSession.balance}}));
   app.post('/reset', (req, res) => {
-    const fresh = session(req.mockSession.username, req.mockSession.scenario);
+    const fresh = session(req.mockSession.username, req.mockSession.scenario, req.mockSession.legacy);
     sessions.set(req.mockToken, fresh);
     res.json(init(fresh));
   });

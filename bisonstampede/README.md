@@ -2,7 +2,14 @@
 
 Run `npm start` from Slots_Mockserver, then open http://localhost:8084/start.
 Click **Launch Bison** for the English base game, or open `/start?game=bisonstampede`.
-Other scripted scenarios remain available by URL, for example `/start?game=bisonstampede&scenario=hns-grand`.
+The **Bison Stampede** scenario picker between Sea Riches and Eye of the Reels
+launches the legacy mock with the original spin results, Spanish default and ten
+Cash Stampede spins. Use `/bisonstampede/start?version=legacy&scenario=normal`
+to launch it directly. Both launchers use the installed Bison client.
+
+All fresh Bison sessions show the same 5×4 preview. Reloading the direct normal demo restores that preview and retains the wallet. Other scenarios resume their last matrix.
+
+Current scripted scenarios remain available by URL, for example `/start?game=bisonstampede&scenario=hns-grand`.
 The first paid spin begins the script. Start a fresh launcher session to replay,
 or POST to `/bisonstampede/reset` with the session bearer token.
 
@@ -10,7 +17,7 @@ The mock declares game ID `111030002` and slug `bisonstampede`. The existing
 client can still send its current request game ID. This isolated handler selects
 the game via the launcher/API base path.
 
-- **Normal** — the same 5×4 preview grid on launch and every spin.
+- **Normal** — the original 5×4 preview on launch. Every paid spin lands one v bonus coin at position 12 with bulls at zero-based positions 3, 5, 14 and 15. The centre pot collects it and returns five coins to the zero-based row-major positions in current_round.extra.bison.coins. The rest of the grid fades away. Values are in cents and their sum is credited once on the paid spin.
 - **Base Win** — a 2× scripted ways win.
 - **Coins No Trigger** — all three colour positions, base play continues.
 - **Gold Rush** — collect four orbs, then one; the fifth grants two spins.

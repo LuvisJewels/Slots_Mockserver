@@ -7,9 +7,10 @@ const LANDING_SYMBOLS = 'ajklmnopq';
 const CASH_MULTIPLIERS = [0.25, 0.5, 0.75, 1, 1.5, 2];
 const pick = (items, random) => items[Math.floor(random() * items.length)];
 
-function createCashStampedeMatrix(random = Math.random) {
+function createCashStampedeMatrix(random = Math.random, legacy = false) {
+  const symbols = legacy ? LANDING_SYMBOLS + 't' : LANDING_SYMBOLS;
   return Array.from({length: ROWS}, () =>
-    Array.from({length: COLUMNS}, () => pick(LANDING_SYMBOLS, random)).join('')
+    Array.from({length: COLUMNS}, () => pick(symbols, random)).join('')
   ).join(';');
 }
 

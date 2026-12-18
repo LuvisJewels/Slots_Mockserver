@@ -5,14 +5,57 @@ const {createSession, init, play, SCENARIOS} = require('./server');
 const {ROWS, COLUMNS} = require('./cash-stampede');
 const spin = s => play(s, {coin_value: 10, num_coins: 100});
 
-test('normal Bison starts and stops on the preview grid every time', () => {
+test('every fresh Bison mock session starts with the same visible rows', () => {
+  for (const scenario of SCENARIOS) {
+    for (const legacy of [false, true]) {
+      const s = createSession('launch', scenario, legacy);
+      assert.equal(init(s).previous_round.matrix, 'laqkn;kjmjq;najkk;aqkma');
+    }
+  }
+});
+
+test('direct Bison keeps the preview and settles one cash pot per spin', () => {
   const s = createSession('preview', 'normal');
-  const grid = 'laqkn;kjmjq;lajkk;aqkma';
-  assert.equal(init(s).previous_round.matrix, grid);
-  for (let i = 0; i < 5; i++) {
-    assert.equal(spin(s).current_round.matrix, grid);
-    assert.equal(init(s).previous_round.matrix, grid);
+  assert.equal(init(s).previous_round.matrix, 'laqkn;kjmjq;najkk;aqkma');
+  for (const coin of [10, 20, 50, 100]) {
+    const before = s.balance;
+    const r = play(s, {coin_value: coin, num_coins: 100}).current_round;
+    assert.equal(r.matrix, 'qjklj;mjqka;akvjn;lqakj');
+    const {mode, trigger, coins} = r.extra.bison;
+    assert.equal(mode, 'cashPot');
+    assert.match(r.matrix, /^[ajkqlmnv]{5}(;[ajkqlmnv]{5}){3}$/);
+    const cells = r.matrix.replaceAll(';', '');
+    assert.equal(cells.indexOf('v'), trigger);
+    assert.equal(cells.lastIndexOf('v'), trigger);
+    assert.equal(coins[0].position, trigger);
+    assert.equal(new Set(coins.map(c => c.position)).size, coins.length);
+    assert.ok(coins.every(c => cells[c.position] && c.value > 0));
+    assert.equal(r.win_amount, coins.reduce((sum, c) => sum + c.value, 0));
+    assert.equal(s.balance, before - coin * 100 + r.win_amount);
+    const reload = init(s);
+    assert.equal(reload.previous_round.matrix, 'laqkn;kjmjq;najkk;aqkma');
+    assert.equal(reload.previous_round.win_amount, 0);
+    assert.deepEqual(reload.current_round, []);
+    assert.equal(s.balance, before - coin * 100 + r.win_amount);
+    assert.equal(s.last.current_round, r);
     assert.equal(s.feature, null);
+    assert.deepEqual(coins.map(c => c.position), [12, 19, 10, 6, 3]);
+    assert.deepEqual(coins.map(c => c.value), [25, 25, 25, 50, 75].map(n => n * coin));
+  }
+});
+
+test('legacy Bison keeps its original spin result and ten-spin Cash Stampede', () => {
+  const normal = createSession('classic', 'normal', true);
+  const grid = 'jklmn;klmnj;lmnjk;mnjkl';
+  assert.equal(spin(normal).current_round.matrix, grid);
+  for (const scenario of ['cash-stampede', 'scatter-cash-stampede']) {
+    const classic = createSession('classic', scenario, true);
+    spin(classic);
+    for (let left = 10; left > 0; left--) {
+      assert.equal(classic.feature.left, left);
+      spin(classic);
+    }
+    assert.equal(classic.feature, null);
   }
 });
 
