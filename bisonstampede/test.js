@@ -63,7 +63,7 @@ test('cash pot supports both count limits, unique positions and no bottom-right 
   }
 });
 
-test('cash-pot bull enters from bottom right and walks through every award', () => {
+test('cash-pot bull enters from bottom right and returns after collecting every award', () => {
   const paths = new Set();
   for (let count = 1; count < ROWS * COLUMNS; count++) {
     for (const draw of [0, 0.37, 0.999]) {
@@ -78,9 +78,9 @@ test('cash-pot bull enters from bottom right and walks through every award', () 
         const dy = Math.abs(Math.floor(a / COLUMNS) - Math.floor(b / COLUMNS));
         assert.equal(dx + dy, 1);
         remaining.delete(b);
-        if (!remaining.size) assert.equal(i, bullPath.length - 1);
       }
       assert.equal(remaining.size, 0);
+      assert.equal(bullPath.at(-1), bullPath[0]);
       if (count === 5) paths.add(bullPath.join(','));
     }
   }

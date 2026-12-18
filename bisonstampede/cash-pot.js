@@ -41,10 +41,7 @@ function bullPath(positions, random) {
   const col = pos => pos % COLUMNS;
   const pick = items => items[Math.floor(random() * items.length)];
   let at = bottomRight;
-  while (pending.size) {
-    const distance = pos => Math.abs(row(pos) - row(at)) + Math.abs(col(pos) - col(at));
-    const nearest = Math.min(...Array.from(pending, distance));
-    const target = pick([...pending].filter(pos => distance(pos) === nearest));
+  function walkTo(target) {
     while (at !== target) {
       const steps = [];
       if (col(at) !== col(target)) steps.push(Math.sign(col(target) - col(at)));
@@ -54,6 +51,12 @@ function bullPath(positions, random) {
       pending.delete(at);
     }
   }
+  while (pending.size) {
+    const distance = pos => Math.abs(row(pos) - row(at)) + Math.abs(col(pos) - col(at));
+    const nearest = Math.min(...Array.from(pending, distance));
+    walkTo(pick([...pending].filter(pos => distance(pos) === nearest)));
+  }
+  walkTo(bottomRight);
   return path;
 }
 
