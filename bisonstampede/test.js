@@ -28,9 +28,13 @@ test('direct Bison keeps the preview and settles one cash pot per spin', () => {
     assert.ok(groundEffects.length >= Math.min(potConfig.minTraps, free));
     assert.ok(groundEffects.length <= Math.min(potConfig.maxTraps, free));
     assert.ok(groundEffects.every(effect => effect.type === 'bomb' && typeof effect.blast === 'boolean'));
-    const occupied = [...coins, ...groundEffects].map(item => item.position);
+    const {royals} = r.extra.bison;
+    assert.ok(royals.every(item => /^[ajkq]$/.test(item.symbol)));
+    const occupied = [...coins, ...groundEffects, ...royals].map(item => item.position);
+    assert.equal(occupied.length, ROWS * COLUMNS);
+    assert.ok(royals.some(item => item.position === ROWS * COLUMNS - 1));
     assert.equal(new Set(occupied).size, occupied.length);
-    assert.ok(occupied.every(p => Number.isInteger(p) && p >= 0 && p < ROWS * COLUMNS - 1));
+    assert.ok(occupied.every(p => Number.isInteger(p) && p >= 0 && p < ROWS * COLUMNS));
     assert.equal(mode, 'cashPot');
     assert.match(r.matrix, /^[ajkqlmnv]{5}(;[ajkqlmnv]{5}){3}$/);
     const cells = r.matrix.replaceAll(';', '');

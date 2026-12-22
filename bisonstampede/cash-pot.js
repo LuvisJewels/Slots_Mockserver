@@ -113,7 +113,15 @@ function createCashPot(coin, random = Math.random, settings = config) {
   const groundEffects = trapPositions.map(position => ({
     type: 'bomb', position, blast: position === deathPosition
   }));
-  return {mode: 'cashPot', trigger, coins, bullPath: path, groundEffects, deathPosition};
+  // Fill only after the final bomb placement. The bottom-right gate always gets a royal.
+  const occupied = new Set([...positions, ...trapPositions]);
+  const royals = [];
+  const symbols = 'ajkq';
+  for (let position = 0; position <= bottomRight; position++) {
+    if (occupied.has(position)) continue;
+    royals.push({position, symbol: symbols[Math.floor(random() * symbols.length)]});
+  }
+  return {mode: 'cashPot', trigger, coins, bullPath: path, groundEffects, royals, deathPosition};
 }
 
 function nextCashPot(session, coin, random = Math.random) {
