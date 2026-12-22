@@ -1,5 +1,6 @@
 'use strict';
 const http = require('node:http');
+const os = require('node:os');
 const {setTimeout: delay} = require('node:timers/promises');
 const {randomBytes, randomInt} = require('node:crypto');
 const {languageOptions, launchLanguage} = require('./launch-languages');
@@ -121,6 +122,22 @@ function spin(s, input) {
   s.last = copy(data);
   return data;
 }
+function allowsClientOrigin(origin, apiHost) {
+  try {
+    const client = new URL(origin);
+    if (client.origin !== origin) return false;
+    if (origin === process.env.MOCK_CLIENT_ORIGIN?.replace(/\/$/, '')) return true;
+    if (client.protocol !== 'http:' || client.port !== '82') return false;
+    if ([apiHost, 'localhost', '127.0.0.1', '[::1]'].includes(client.hostname)) return true;
+    // The game can use this machine's LAN IP while the API uses loopback.
+    // Read current addresses so switching Wi-Fi doesn't leave stale origins allowed.
+    return Object.values(os.networkInterfaces()).some(addresses =>
+      addresses?.some(({address}) => client.hostname === address || client.hostname === `[${address}]`));
+  } catch {
+    return false;
+  }
+}
+
 function createServer() {
   const sessions = new Map();
   const eyeMock = createEyeMock();
@@ -128,18 +145,11 @@ function createServer() {
   return http.createServer(async (req, res) => {
     const url = new URL(req.url, 'http://' + req.headers.host);
     const origin = req.headers.origin;
-    if (origin) {
-      try {
-        const client = new URL(origin);
-        if (origin === process.env.MOCK_CLIENT_ORIGIN ||
-          (client.protocol === 'http:' && client.port === '82' &&
-            [url.hostname, 'localhost', '127.0.0.1', '[::1]'].includes(client.hostname))) {
-          res.setHeader('Access-Control-Allow-Origin', origin);
-          res.setHeader('Vary', 'Origin');
-          res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-          res.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type, X-Requested-With');
-        }
-      } catch { /* A malformed Origin is not granted CORS access. */ }
+    res.setHeader('Vary', 'Origin');
+    if (origin && allowsClientOrigin(origin, url.hostname)) {
+      res.setHeader('Access-Control-Allow-Origin', origin);
+      res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+      res.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type, X-Requested-With');
     }
     res.setHeader('Cache-Control', 'no-store');
     const json = (code, data) => {res.writeHead(code, {'Content-Type': 'application/json'});res.end(JSON.stringify(data));};

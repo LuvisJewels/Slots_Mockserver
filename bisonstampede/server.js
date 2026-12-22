@@ -5,7 +5,7 @@ const {randomUUID} = require('node:crypto');
 const {launchLanguage} = require('../launch-languages');
 const {createCashStampedeMatrix, playCashStampede, ROWS, COLUMNS} = require('./cash-stampede');
 
-const {createCashPot} = require('./cash-pot');
+const {nextCashPot, cashPotWin} = require('./cash-pot');
 
 const GAME_ID = 111030002;
 const BALANCE = 100000;
@@ -117,10 +117,10 @@ function start(s, r, coin, stake) {
     }
   }
   if (!s.legacy && s.scenario === 'normal') {
-    const pot = createCashPot(coin);
+    const pot = nextCashPot(s, coin);
     r.matrix = replace('qjklj;mjqka;akqjn;lqakj', [pot.trigger], POT_TRIGGERS.cashStampede.symbol);
     r.extra.bison = pot;
-    r.win_amount = pot.coins.reduce((total, item) => total + item.value, 0);
+    r.win_amount = cashPotWin(pot);
   }
   if (scenario === 'base-win') {
     r.matrix = WIN;

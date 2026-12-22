@@ -1,5 +1,9 @@
 {
   "minCoins": 5,
   "maxCoins": 8,
+  "minTraps": 4,
+  "maxTraps": 8,
+  "bombBlastChance": 0.30,
+  "blastCooldownRounds": 2,
   "trigger": 12
 }

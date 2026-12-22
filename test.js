@@ -98,6 +98,30 @@ test('one eight-spin feature per session, with three paytable wins and normal pl
     }
   }
 });
+test('Bison accepts the local LAN game origin on loopback and rejects unrelated origins', async t => {
+  const os = require('node:os');
+  t.mock.method(os, 'networkInterfaces', () => ({lan: [{address: '192.168.50.20'}]}));
+  const server = createServer();
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => new Promise(resolve => {server.close(resolve); server.closeAllConnections();}));
+  const api = `http://127.0.0.1:${server.address().port}/bisonstampede/api/auth/login`;
+  const origin = 'http://192.168.50.20:82';
+  const preflight = await fetch(api, {method: 'OPTIONS', headers: {
+    Origin: origin, 'Access-Control-Request-Method': 'POST',
+    'Access-Control-Request-Headers': 'authorization,content-type'
+  }});
+  assert.equal(preflight.status, 204);
+  assert.equal(preflight.headers.get('access-control-allow-origin'), origin);
+  assert.match(preflight.headers.get('access-control-allow-headers'), /authorization/i);
+  const login = await fetch(api, {method: 'POST', headers: {Origin: origin, 'Content-Type': 'application/json'}, body: '{}'});
+  assert.equal(login.status, 200);
+  assert.equal(login.headers.get('access-control-allow-origin'), origin);
+  for (const other of ['http://192.168.50.21:82', 'http://192.168.50.20:8080', 'null']) {
+    const denied = await fetch(api, {method: 'OPTIONS', headers: {Origin: other}});
+    assert.equal(denied.headers.get('access-control-allow-origin'), null);
+  }
+});
+
 test('HTTP launch, init, spin, acknowledgment, reset, CORS and isolation', async t => {
   const server = createServer();
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));

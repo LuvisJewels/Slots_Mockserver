@@ -32,12 +32,12 @@ Select **5× Wild Multiplier** under **Sea Riches** or open `/start?game=searich
 Restart this mock with LAN binding:
 
 ```sh
-MOCK_HOST=0.0.0.0 npm start
+npm run start:lan
 ```
 
 Open `http://<your-Mac-LAN-IP>:8084/start` on the phone. The chooser and game redirects automatically use that same host on port 82 for the client and on port 8084 for the selected mock API. Both ports must be reachable from the phone. The existing engine static server already binds all interfaces.
 
-Overrides: `MOCK_PORT=8084`, `MOCK_HOST=127.0.0.1`, `MOCK_CLIENT_ORIGIN=http://localhost:82`. Set `MOCK_CLIENT_ORIGIN` only if the game is served from a different origin; it is also allowed by CORS. By default CORS accepts the request host and localhost/loopback on HTTP port 82.
+Overrides: `MOCK_PORT=8084`, `MOCK_HOST=127.0.0.1`, `MOCK_CLIENT_ORIGIN=http://localhost:82`. Set `MOCK_CLIENT_ORIGIN` only if the game is served from a different origin; it is also allowed by CORS. By default CORS accepts the request host, localhost, loopback and IP addresses assigned to the mock machine on HTTP port 82. For a phone, launch via the LAN IP so the API URL also points to the mock machine.
 
 ## Endpoints
 

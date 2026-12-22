@@ -3,7 +3,7 @@ const {test} = require('node:test');
 const assert = require('node:assert/strict');
 const {createSession, init, play, SCENARIOS} = require('./server');
 const {ROWS, COLUMNS} = require('./cash-stampede');
-const {createCashPot} = require('./cash-pot');
+const {createCashPot, nextCashPot, cashPotWin} = require('./cash-pot');
 const potConfig = require('./cash-pot.config.json');
 const spin = s => play(s, {coin_value: 10, num_coins: 100});
 
@@ -11,19 +11,26 @@ test('every fresh Bison mock session starts with the same visible rows', () => {
   for (const scenario of SCENARIOS) {
     for (const legacy of [false, true]) {
       const s = createSession('launch', scenario, legacy);
-      assert.equal(init(s).previous_round.matrix, 'laqkn;kjmjq;najkk;aqkma');
+      assert.equal(init(s).previous_round.matrix, 'laqkn;kjmjq;lajkk;aqkma');
     }
   }
 });
 
 test('direct Bison keeps the preview and settles one cash pot per spin', () => {
   const s = createSession('preview', 'normal');
-  assert.equal(init(s).previous_round.matrix, 'laqkn;kjmjq;najkk;aqkma');
+  assert.equal(init(s).previous_round.matrix, 'laqkn;kjmjq;lajkk;aqkma');
   for (const coin of [10, 20, 50, 100]) {
     const before = s.balance;
     const r = play(s, {coin_value: coin, num_coins: 100}).current_round;
     assert.equal(r.matrix, 'qjklj;mjqka;akvjn;lqakj');
-    const {mode, trigger, coins} = r.extra.bison;
+    const {mode, trigger, coins, groundEffects} = r.extra.bison;
+    const free = ROWS * COLUMNS - 1 - coins.length;
+    assert.ok(groundEffects.length >= Math.min(potConfig.minTraps, free));
+    assert.ok(groundEffects.length <= Math.min(potConfig.maxTraps, free));
+    assert.ok(groundEffects.every(effect => effect.type === 'bomb' && typeof effect.blast === 'boolean'));
+    const occupied = [...coins, ...groundEffects].map(item => item.position);
+    assert.equal(new Set(occupied).size, occupied.length);
+    assert.ok(occupied.every(p => Number.isInteger(p) && p >= 0 && p < ROWS * COLUMNS - 1));
     assert.equal(mode, 'cashPot');
     assert.match(r.matrix, /^[ajkqlmnv]{5}(;[ajkqlmnv]{5}){3}$/);
     const cells = r.matrix.replaceAll(';', '');
@@ -33,16 +40,85 @@ test('direct Bison keeps the preview and settles one cash pot per spin', () => {
     assert.ok(coins.every(c => c.position < ROWS * COLUMNS - 1));
     assert.equal(new Set(coins.map(c => c.position)).size, coins.length);
     assert.ok(coins.every(c => cells[c.position] && c.value > 0));
-    assert.equal(r.win_amount, coins.reduce((sum, c) => sum + c.value, 0));
+    assert.equal(coins.reduce((sum, c) => sum + c.value, 0), 200 * coin);
+    assert.equal(r.win_amount, r.extra.bison.deathPosition === null ? 200 * coin : 0);
     assert.equal(s.balance, before - coin * 100 + r.win_amount);
     const reload = init(s);
-    assert.equal(reload.previous_round.matrix, 'laqkn;kjmjq;najkk;aqkma');
+    assert.equal(reload.previous_round.matrix, 'laqkn;kjmjq;lajkk;aqkma');
     assert.equal(reload.previous_round.win_amount, 0);
     assert.deepEqual(reload.current_round, []);
     assert.equal(s.balance, before - coin * 100 + r.win_amount);
     assert.equal(s.last.current_round, r);
     assert.equal(s.feature, null);
-    assert.equal(r.win_amount, 200 * coin);
+  }
+});
+
+test('the pot pays only after a safe return, even if all coins were already collected', () => {
+  const gate = ROWS * COLUMNS - 1;
+  const coins = [{position: 18, value: 500}, {position: 13, value: 1500}];
+  const win = (bullPath, deathPosition) => cashPotWin({coins, bullPath, deathPosition});
+  assert.equal(win([gate, 14], 14), 0);
+  assert.equal(win([gate, 18, 17], 17), 0);
+  assert.equal(win([gate, 18, 13, 14], 14), 0);
+  assert.equal(win([gate, 18, 13, 14], null), 0);
+  assert.equal(win([gate, 18, 13, 14, gate], null), 2000);
+});
+
+test('the first exploding bomb ends the route at the server death position', () => {
+  const round = (draw, bombBlastChance) => createCashPot(10, () => draw, {
+    minCoins: 5, maxCoins: 5, minTraps: 8, maxTraps: 8, bombBlastChance
+  });
+  const outcomes = new Set();
+  for (let i = 0; i < 100; i++) {
+    const draw = i / 100;
+    const base = round(draw, 0);
+    for (const chance of [0, 0.3, 0.5, 1]) {
+      const r = round(draw, chance);
+      const death = r.deathPosition;
+      assert.equal(death !== null, draw < chance);
+      assert.equal(r.groundEffects.length, 8);
+      if (death === null) assert.deepEqual(r.bullPath, base.bullPath);
+      else {
+        assert.equal(r.bullPath.indexOf(death), r.bullPath.length - 1);
+        assert.ok(!r.coins.some(c => c.position === death));
+        assert.equal(cashPotWin(r), 0);
+      }
+      assert.deepEqual(r.coins, base.coins);
+      assert.deepEqual(r.groundEffects.filter(e => e.blast).map(e => e.position), death == null ? [] : [death]);
+      if (chance === 0.5) outcomes.add(death != null);
+    }
+  }
+  assert.deepEqual(outcomes, new Set([true, false]));
+  for (const chance of [-0.1, 1.1, NaN]) assert.throws(() => round(0, chance), RangeError);
+});
+
+test('blast cooldown is per session and expires after the configured safe rounds', () => {
+  const session = {};
+  const blast = s => nextCashPot(s, 10, () => 0).deathPosition !== null;
+  assert.ok(blast(session));
+  assert.ok(blast({}));
+  for (let i = 0; i < potConfig.blastCooldownRounds; i++) assert.equal(blast(session), false);
+  assert.ok(blast(session));
+  for (const blastCooldownRounds of [-1, 1.5]) {
+    assert.throws(() => createCashPot(10, Math.random, {blastCooldownRounds}), RangeError);
+  }
+});
+
+test('trap range is inclusive, configurable and limited to empty cells', () => {
+  const settings = {minCoins: 5, maxCoins: 5, minTraps: 4, maxTraps: 8};
+  const traps = (draw, overrides = {}) =>
+    createCashPot(10, () => draw, {...settings, ...overrides}).groundEffects;
+  for (let i = 0; i < 5; i++) {
+    const round = createCashPot(10, () => i / 5, settings);
+    const effects = round.groundEffects;
+    assert.equal(effects.length, 4 + i);
+    assert.ok(effects.every(e => e.type === 'bomb' && e.blast === (e.position === round.deathPosition)));
+  }
+  assert.equal(traps(0.9, {minTraps: 2, maxTraps: 2}).length, 2);
+  assert.equal(traps(0, {minTraps: 0, maxTraps: 0}).length, 0);
+  assert.equal(traps(0, {minCoins: 18, maxCoins: 18}).length, 1);
+  for (const invalid of [{minTraps: -1}, {maxTraps: 3}, {maxTraps: 20}, {minTraps: 1.5}]) {
+    assert.throws(() => traps(0, invalid), RangeError);
   }
 });
 
@@ -67,8 +143,11 @@ test('cash-pot bull enters from bottom right and returns after collecting every 
   const paths = new Set();
   for (let count = 1; count < ROWS * COLUMNS; count++) {
     for (const draw of [0, 0.37, 0.999]) {
-      const settings = {minCoins: count, maxCoins: count, trigger: 12};
-      const {coins, bullPath} = createCashPot(10, () => draw, settings);
+      const settings = {minCoins: count, maxCoins: count, trigger: 12, bombBlastChance: 0};
+      const {coins, bullPath, groundEffects} = createCashPot(10, () => draw, settings);
+      const free = ROWS * COLUMNS - 1 - count;
+      assert.ok(groundEffects.length >= Math.min(potConfig.minTraps, free));
+      assert.ok(groundEffects.length <= Math.min(potConfig.maxTraps, free));
       const remaining = new Set(coins.map(c => c.position));
       assert.equal(bullPath[0], ROWS * COLUMNS - 1);
       for (let i = 1; i < bullPath.length; i++) {
