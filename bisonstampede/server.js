@@ -247,6 +247,11 @@ function play(s, input) {
   return s.last;
 }
 
+const previewOrigins = {
+  'slots-live': 'http://localhost:82',
+  qa: 'https://slots-qa.play-studios.ai'
+};
+
 function createApp() {
   const app = express();
   const clientRoot = path.resolve(__dirname, '../../playstudio-slotengine');
@@ -270,12 +275,24 @@ function createApp() {
     const legacy = req.query.version === 'legacy';
     const scenario = req.query.scenario ?? (legacy ? 'normal' : 'random');
     if (!SCENARIOS.includes(scenario)) return res.status(400).json({error_message: 'Unknown Bison scenario'});
-    const token = newSession('mock-player', scenario, legacy);
+    const environment = req.query.environment ?? 'playstudio-slotengine';
+    const params = {game_name: 'bisonstampede', amount_type: '1', psServer: '1',
+      full_site_code: 'PSDEV', username: 'mock-player', category: 'slots',
+      language: launchLanguage(req.query.language ?? 'en'), jurisdiction: 'MGA'};
+    if (environment !== 'playstudio-slotengine') {
+      if (typeof environment !== 'string' || !Object.hasOwn(previewOrigins, environment)) {
+        return res.status(400).json({error_message: 'Unknown Bison environment'});
+      }
+      if (legacy || !baseScenarios.includes(scenario)) {
+        return res.status(400).json({error_message: 'This scenario requires playstudio-slotengine'});
+      }
+      const preview = new URL('/slots/gameLauncher.html', previewOrigins[environment]);
+      preview.search = new URLSearchParams({...params, token: 'local-preview', scenario});
+      return res.redirect(preview.href);
+    }
     const origin = req.protocol + '://' + req.get('host');
     const url = new URL('/playstudio-slotengine/gameLauncher.html', process.env.MOCK_CLIENT_ORIGIN || origin);
-    url.search = new URLSearchParams({amount_type: '1', full_site_code: 'PSDEV',
-      username: 'mock-player', category: 'slots', language: launchLanguage(req.query.language ?? 'en'),
-      game_name: 'bisonstampede', jurisdiction: 'MGA', env: 'lcl', token, psServer: '1',
+    url.search = new URLSearchParams({...params, env: 'lcl', token: newSession(params.username, scenario, legacy),
       apiUrl: origin + (req.mockApiBasePath || '')});
     return res.redirect(url.href);
   });

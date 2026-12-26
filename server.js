@@ -186,6 +186,9 @@ function createServer() {
             const value = url.searchParams.get(key);
             if (value !== null) params.set(key, value);
           }
+          if (selected === 'bisonstampede' && url.searchParams.has('environment')) {
+            params.set('environment', url.searchParams.get('environment'));
+          }
           const query = params.toString();
           res.writeHead(302, {Location: '/' + selected + '/start' + (query ? '?' + query : '')}); return res.end();
         }

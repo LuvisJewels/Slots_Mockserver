@@ -98,6 +98,31 @@ test('one eight-spin feature per session, with three paytable wins and normal pl
     }
   }
 });
+test('Bison defaults to source and sends preview scenarios to the selected slots host', async t => {
+  const server = createServer();
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => new Promise(resolve => {server.close(resolve); server.closeAllConnections();}));
+  const origin = 'http://127.0.0.1:' + server.address().port;
+  async function launch(query) {
+    const first = await fetch(origin + '/start?game=bisonstampede' + query, {redirect: 'manual'});
+    return fetch(new URL(first.headers.get('location'), origin), {redirect: 'manual'});
+  }
+  const source = new URL((await launch('')).headers.get('location'));
+  assert.equal(source.pathname, '/playstudio-slotengine/gameLauncher.html');
+  assert.equal(source.searchParams.get('env'), 'lcl');
+  assert.equal(source.searchParams.get('apiUrl'), origin + '/bisonstampede');
+  for (const [environment, host] of [['slots-live', 'http://localhost:82'], ['qa', 'https://slots-qa.play-studios.ai']]) {
+    const response = await launch('&environment=' + environment + '&scenario=cash-pot-win');
+    const url = new URL(response.headers.get('location'));
+    assert.equal(url.origin + url.pathname, host + '/slots/gameLauncher.html');
+    assert.equal(url.searchParams.get('scenario'), 'cash-pot-win');
+    assert.equal(url.searchParams.get('token'), 'local-preview');
+    assert.equal(url.searchParams.get('language'), 'en');
+    assert.equal(url.searchParams.has('apiUrl'), false);
+  }
+  assert.equal((await launch('&environment=unknown')).status, 400);
+});
+
 test('Bison accepts the local LAN game origin on loopback and rejects unrelated origins', async t => {
   const os = require('node:os');
   t.mock.method(os, 'networkInterfaces', () => ({lan: [{address: '192.168.50.20'}]}));

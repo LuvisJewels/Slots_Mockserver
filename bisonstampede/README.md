@@ -4,6 +4,14 @@ Run `npm start` from Slots_Mockserver, then open http://localhost:8084/start.
 **Launch Bison** or `/start?game=bisonstampede` opens the source launcher with `env=lcl`.
 The mock serves the sibling `playstudio-slotengine` client on its own port.
 Set `MOCK_CLIENT_ORIGIN` to use a separate source server.
+
+The Bison environment selector defaults to `playstudio-slotengine`. Both preview
+options use the embedded mock and pass the selected scenario to the game.
+- `/start?game=bisonstampede&environment=slots-live&scenario=cash-pot-win` opens
+  `http://localhost:82/slots/gameLauncher.html`. Run `node server.js` in slots-live.
+- `/start?game=bisonstampede&environment=qa&scenario=cash-pot` opens
+  `https://slots-qa.play-studios.ai/slots/gameLauncher.html`.
+
 Bison defaults to English. The normal and random modes mix
 natural reel draws, multi-symbol wins, tier examples and Cash Pot. Use base-only
 to exclude Cash Pot. The chooser also offers repeated forced outcomes.
