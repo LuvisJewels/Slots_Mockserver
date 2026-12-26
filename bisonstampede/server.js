@@ -10,7 +10,7 @@ const {baseSpin, baseScenarios, paylineFormat, wayDetail} = require('./base-game
 const GAME_ID = 111030002;
 const BALANCE = 100000;
 // l = Swagger, m = Knockout, n = Thinker. Each segment is one visible row.
-const PREVIEW = 'laqkn;kjmjq;lajkk;aqkma';
+const PREVIEW = 'laqkn;kjmjq;kajkk;qqkma';
 const BASE = 'jklmn;klmnj;lmnjk;mnjkl';
 const BASE_WAYS = String(ROWS ** COLUMNS);
 const WIN = 'mmmnj;kljmk;ljnjl;mnjkl';

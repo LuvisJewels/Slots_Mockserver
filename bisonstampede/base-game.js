@@ -10,16 +10,61 @@ const payouts = {
 };
 const symbols = Object.keys(payouts);
 const royalSymbolIds = ['a', 'k', 'q', 'j'];
-const reels = { royalWeight: 3, premiumWeight: 1, cashPotChance: 1 / 17, extraStopsChance: 0.14, extraStops: 15, openingAttempts: 12 };
-const reelStops = weightedStops(symbols);
-const tierPatterns = {
-  'stake-win': [1, 1, 1, 2, 2],
-  'normal-win': [1, 2, 2, 2, 2],
-  'center-win': [2, 2, 2, 2, 3],
-  'big-win': [2, 2, 3, 3, 3],
-  'super-big-win': [2, 3, 3, 3, 4],
-  'mega-win': [3, 3, 3, 3, 3]
+const reels = {
+  cycleSpins: 40, minPremium: 4, maxPremium: 7, mixedWinChance: 0.16,
+  cashPotChance: 1 / 17, extraStopsChance: 0.14, extraStops: 15
 };
+const premiumIds = symbols.filter(id => !royalSymbolIds.includes(id));
+const tierRanges = {
+  'stake-win': [1, 1], 'normal-win': [1, 10], 'center-win': [10, 20],
+  'big-win': [20, 40], 'super-big-win': [40, 60], 'mega-win': [60, Infinity]
+};
+
+// Build each distinct five-reel shape once. Reel order is shuffled at spin time.
+function reelShapes(counts = [], minimum = 1) {
+  if (counts.length === COLUMNS) return [counts];
+  const shapes = [];
+  for (let n = minimum; n <= ROWS; n++) shapes.push(...reelShapes([...counts, n], n));
+  return shapes;
+}
+
+const shapes = reelShapes();
+const tierPatterns = {};
+for (const [mode, [min, max]] of Object.entries(tierRanges)) {
+  tierPatterns[mode] = {};
+  for (const id of symbols) {
+    const premium = premiumIds.includes(id);
+    const options = shapes.filter(counts => {
+      const filled = counts.reduce((sum, n) => sum + n, 0);
+      if (filled === ROWS * COLUMNS && min < 60) return false;
+      if (!premium && min === 20 && filled > ROWS * COLUMNS - 3) return false;
+      if (premium && filled > reels.maxPremium) return false;
+      if (!premium && min < 20 && filled > ROWS * COLUMNS - reels.minPremium) return false;
+      const ways = counts.reduce((product, n) => product * n, 1);
+      const ratio = ways * payouts[id][COLUMNS - 3] / 100;
+      if (mode === 'stake-win') return ratio === 1;
+      return ratio > 1 && ratio >= min && ratio < max;
+    });
+    if (options.length) tierPatterns[mode][id] = options;
+  }
+}
+
+function tierBoard(session, mode) {
+  const options = tierPatterns[mode];
+  const ids = Object.keys(options);
+  const last = session.lastTierSymbols || (session.lastTierSymbols = {});
+  const candidates = ids.filter(id => id !== last[mode]);
+  const id = pick(candidates.length ? candidates : ids);
+  last[mode] = id;
+  const counts = pick(options[id]);
+  // Leave a matching premium on the first three reels when it fits beside a royal win.
+  if (mode === 'big-win' && counts[2] < ROWS && Math.random() < reels.mixedWinChance) {
+    const royalCounts = shuffled(counts.slice(0, 3)).concat(shuffled(counts.slice(3)));
+    return board([{id, counts: royalCounts}, {id: pick(premiumIds), counts: [1, 1, 1]}]);
+  }
+  return board([{id, counts: shuffled(counts)}]);
+}
+
 const baseScenarios = ['random', 'normal', 'base-only', 'no-win', 'base-win', 'multi-win',
   'three-reels', 'four-reels', 'five-reels', ...Object.keys(tierPatterns),
   'cash-pot', 'cash-pot-win', 'cash-pot-mine'];
@@ -79,78 +124,111 @@ function shuffled(items) {
   return copy;
 }
 
-// QA presets constrain reel contents only. All awards come from evaluateWays.
-function board(patterns) {
-  const filler = shuffled(symbols.filter(id => !patterns.some(pattern => pattern.id === id)));
-  const split = Math.ceil(filler.length / 2);
+// Patterns constrain the grid. All awards come from evaluateWays.
+function board(patterns, reservedIndex) {
+  const available = id => !patterns.some(pattern => pattern.id === id);
+  const royals = shuffled(royalSymbolIds.filter(available));
+  const premiums = shuffled(premiumIds.filter(available));
   const cells = [];
+  const empty = [];
+  let placed = 0;
   for (let column = 0; column < COLUMNS; column++) {
-    const pool = weightedStops(column % 2 ? filler.slice(split) : filler.slice(0, split));
     const reel = [];
     for (const {id, counts} of patterns) {
       for (let n = 0; n < counts[column]; n++) reel.push(id);
     }
-    while (reel.length < ROWS) reel.push(pick(pool));
-    shuffled(reel).forEach((id, row) => { cells[row * COLUMNS + column] = id; });
+    placed += reel.filter(id => premiumIds.includes(id)).length;
+    while (reel.length < ROWS) reel.push(null);
+    shuffled(reel).forEach((id, row) => {
+      const index = row * COLUMNS + column;
+      if (id) cells[index] = id;
+      else if (index !== reservedIndex) empty.push(index);
+    });
   }
+  // Separate the first two reels' filler symbols to avoid accidental extra ways.
+  const extras = premiumCount() - placed;
+  shuffled(empty).forEach((index, i) => {
+    const column = index % COLUMNS;
+    const choices = i < extras ? premiums : royals;
+    cells[index] = pick(column < 2 ? choices.filter((_, n) => n % 2 === column) : choices);
+  });
   return cells;
 }
 
-function scenarioBoard(mode) {
-  if (mode === 'reels') return drawReels();
-  if (tierPatterns[mode]) return board([{id: 'l', counts: shuffled(tierPatterns[mode])}]);
-  const [first, second, third] = shuffled(symbols);
-  if (mode === 'multi-win') {
-    const patterns = [
-      {id: first, counts: shuffled([2, 1, 1])},
-      {id: second, counts: shuffled([1, 1, 1, 2])}
-    ];
-    if (patterns[0].counts.every((n, i) => n + patterns[1].counts[i] < ROWS)) {
-      patterns.push({id: third, counts: [1, 1, 1, 1, 1]});
-    }
-    return board(patterns);
+const multiWayPatterns = [
+  [2, 1, 1], [2, 2, 1], [2, 1, 1, 1], [2, 2, 1, 1],
+  [2, 1, 1, 1, 1], [2, 2, 1, 1, 1]
+];
+const premiumPatterns = multiWayPatterns.filter(counts =>
+  counts.reduce((total, count) => total + count, 0) <= reels.maxPremium);
+
+function mixedWinBoard() {
+  const [royal, extraRoyal] = shuffled(royalSymbolIds);
+  const premiumCounts = shuffled(pick(premiumPatterns));
+  const royalCounts = shuffled(pick(multiWayPatterns));
+  const patterns = [
+    {id: pick(premiumIds), counts: premiumCounts},
+    {id: royal, counts: royalCounts}
+  ];
+  if (premiumCounts.every((count, i) => count + (royalCounts[i] || 0) < ROWS)) {
+    patterns.push({id: extraRoyal, counts: Array(COLUMNS).fill(1)});
   }
+  return board(patterns);
+}
+
+function scenarioBoard(mode, session) {
+  if (mode === 'reels') return Math.random() < reels.mixedWinChance ? mixedWinBoard() : drawReels();
+  if (mode === 'multi-win') return mixedWinBoard();
+  if (tierPatterns[mode]) return tierBoard(session, mode);
   const length = {'three-reels': 3, 'four-reels': 4, 'five-reels': 5}[mode];
   if (length || mode === 'base-win') {
-    return board([{id: first, counts: Array(length || pick([3, 4, 5])).fill(1)}]);
+    return board([{id: pick(symbols), counts: Array(length || pick([3, 4, 5])).fill(1)}]);
   }
   return board([]);
 }
 
-function weightedStops(ids) {
-  return ids.flatMap(id => Array(royalSymbolIds.includes(id) ? reels.royalWeight : reels.premiumWeight).fill(id));
+function premiumCount() {
+  return reels.minPremium + Math.floor(Math.random() * (reels.maxPremium - reels.minPremium + 1));
 }
 
 function drawReels() {
-  const pool = reelStops.slice();
+  const premiums = premiumIds.slice();
+  const royals = royalSymbolIds.slice();
   if (Math.random() < reels.extraStopsChance) {
-    pool.push(...Array(reels.extraStops).fill(pick(symbols)));
+    const id = pick(symbols);
+    const pool = premiumIds.includes(id) ? premiums : royals;
+    pool.push(...Array(reels.extraStops).fill(id));
   }
-  return Array.from({length: ROWS * COLUMNS}, () => pick(pool));
+  const count = premiumCount();
+  return shuffled(Array.from({length: ROWS * COLUMNS}, (_, i) => pick(i < count ? premiums : royals)));
 }
 
-function drawNonWinningReels() {
-  for (let i = 0; i < reels.openingAttempts; i++) {
-    const cells = drawReels();
-    if (!evaluateWays(cells, 1).win_amount) return cells;
+function chooseMode(session) {
+  const {scenario} = session;
+  if (!['normal', 'random', 'base-only'].includes(scenario)) return scenario;
+  if (!session.spinModes || !session.spinModes.length) {
+    const examples = ['no-win', 'base-win', 'multi-win', ...Object.keys(tierPatterns)];
+    const remaining = Math.max(0, reels.cycleSpins - examples.length);
+    session.spinModes = shuffled([...examples, ...Array(remaining).fill('reels')]);
   }
-  return board([]);
-}
-
-function chooseMode(scenario) {
-  if (scenario === 'base-only') return 'reels';
-  if (scenario !== 'normal' && scenario !== 'random') return scenario;
-  return Math.random() < reels.cashPotChance ? 'cash-pot' : 'reels';
+  const mode = session.spinModes.pop();
+  if (mode === 'reels' && scenario !== 'base-only' && Math.random() < reels.cashPotChance) {
+    return 'cash-pot';
+  }
+  return mode;
 }
 
 function baseSpin(session, coin) {
-  const mode = chooseMode(session.scenario);
-  const cells = mode.startsWith('cash-pot') ? drawNonWinningReels() : scenarioBoard(mode);
+  const mode = chooseMode(session);
+  let cells;
   const extra = {cor_positions: [], spw_positions: []};
   if (mode.startsWith('cash-pot')) {
     extra.bison = mode === 'cash-pot' ? nextCashPot(session, coin)
       : createCashPot(coin, Math.random, {bombBlastChance: mode === 'cash-pot-mine' ? 1 : 0});
+    cells = board([], extra.bison.trigger);
     cells[extra.bison.trigger] = 'v';
+  } else {
+    cells = scenarioBoard(mode, session);
   }
   const result = evaluateWays(cells, coin);
   if (extra.bison) result.win_amount += cashPotWin(extra.bison);

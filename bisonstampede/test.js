@@ -7,7 +7,7 @@ const {createCashPot, nextCashPot, cashPotWin} = require('./cash-pot');
 const potConfig = require('./cash-pot.config.json');
 const spin = s => play(s, {coin_value: 10, num_coins: 100});
 
-const preview = 'laqkn;kjmjq;lajkk;aqkma';
+const preview = 'laqkn;kjmjq;kajkk;qqkma';
 const gate = ROWS * COLUMNS - 1;
 
 test('fresh sessions open with mixed base symbols', () => {
@@ -321,6 +321,10 @@ for (const mode of baseScenarios) {
         const rows = r.matrix.split(';');
         assert.equal(rows.length, ROWS);
         rows.forEach(row => assert.match(row, /^[ajkqlmnopv]{5}$/));
+        const premiumCount = (r.matrix.match(/[lmnop]/g) || []).length;
+        const ratio = r.payline_win_amount / (coin * 100);
+        const minimum = ratio >= 60 ? 0 : ratio >= 40 ? 1 : ratio >= 20 ? 3 : 4;
+        assert.ok(premiumCount >= minimum && premiumCount <= 7, r.matrix);
         const pot = r.extra.bison;
         assert.equal(rows.join('').split('v').length - 1, pot ? 1 : 0);
         assert.deepEqual(next_round, []);
@@ -356,10 +360,19 @@ for (const mode of baseScenarios) {
         assert.equal(total, r.payline_win_amount);
         assert.equal(r.win_amount, total + (pot ? cashPotWin(pot) : 0));
         assert.equal(player.balance, 100000 - coin * 100 + r.win_amount);
-        const ratios = {'no-win': 0, 'stake-win': 1, 'normal-win': 4, 'center-win': 12,
-          'big-win': 27, 'super-big-win': 54, 'mega-win': 60.75, 'cash-pot-win': 2, 'cash-pot-mine': 0};
-        if (mode in ratios) assert.equal(r.win_amount, ratios[mode] * coin * 100);
-        if (mode === 'multi-win') assert.ok(lines.length >= 2);
+        const ratios = {'no-win': 0, 'stake-win': 1, 'cash-pot-win': 2, 'cash-pot-mine': 0};
+        if (mode === 'normal-win') assert.ok(ratio > 1 && ratio < 10);
+        if (mode === 'center-win') assert.ok(ratio >= 10 && ratio < 20);
+        if (mode === 'big-win') assert.ok(ratio >= 20 && ratio < 40);
+        if (mode === 'super-big-win') assert.ok(ratio >= 40 && ratio < 60);
+        if (mode === 'mega-win') assert.ok(ratio >= 60);
+        if (mode in ratios) assert.equal(r.win_amount, Math.round(ratios[mode] * 100) * coin);
+        if (mode === 'multi-win') {
+          const winners = lines.map(line => line.split(':')[4][0]);
+          const multipleWays = winners.filter((id, index) => winners.indexOf(id) < index);
+          assert.ok(multipleWays.some(id => 'lmnop'.includes(id)));
+          assert.ok(multipleWays.some(id => 'akqj'.includes(id)));
+        }
         if (mode === 'base-only') assert.equal(pot, undefined);
         if (mode.startsWith('cash-pot')) assert.equal(pot.mode, 'cashPot');
         const reels = {'three-reels': 3, 'four-reels': 4, 'five-reels': 5}[mode];
@@ -368,3 +381,36 @@ for (const mode of baseScenarios) {
     }
   });
 }
+
+for (const mode of ['normal', 'random', 'base-only']) {
+  test(mode + ' covers every win range in each shuffled cycle', () => {
+    const session = createSession('tiers', mode);
+    for (let cycle = 0; cycle < 2; cycle++) {
+      const wins = [];
+      for (let i = 0; i < 40; i++) {
+        const {current_round} = spin(session);
+        wins.push(current_round.payline_win_amount / 1000);
+      }
+      assert.ok(wins.includes(0) && wins.includes(1));
+      assert.ok(wins.some(x => x > 0 && x < 1));
+      assert.ok(wins.some(x => x > 1 && x < 10));
+      for (const min of [10, 20, 40, 60]) {
+        const max = min === 10 ? 20 : min === 60 ? Infinity : min + 20;
+        assert.ok(wins.some(x => x >= min && x < max), 'missing ' + min + 'x tier');
+      }
+    }
+  });
+}
+
+test('tier scenarios vary their winning symbol on consecutive spins', () => {
+  for (const mode of ['normal-win', 'center-win', 'big-win', 'super-big-win', 'mega-win']) {
+    const session = createSession('variety', mode);
+    let last;
+    for (let i = 0; i < 12; i++) {
+      const lines = spin(session).current_round.payline_wins.details.split(';');
+      const symbol = lines[lines.length - 1].split(':')[4][0];
+      assert.notEqual(symbol, last, mode);
+      last = symbol;
+    }
+  }
+});
