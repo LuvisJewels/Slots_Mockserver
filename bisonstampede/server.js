@@ -1,6 +1,7 @@
 'use strict';
 
 const express = require('express');
+const path = require('node:path');
 const {randomUUID} = require('node:crypto');
 const {launchLanguage} = require('../launch-languages');
 const {createCashStampedeMatrix, playCashStampede, ROWS, COLUMNS} = require('./cash-stampede');
@@ -248,6 +249,15 @@ function play(s, input) {
 
 function createApp() {
   const app = express();
+  const clientRoot = path.resolve(__dirname, '../../playstudio-slotengine');
+  const client = express.Router();
+  for (const folder of ['js', 'app/core', 'app/slot', 'app/common', 'app/libs', 'app/games/bisonstampede']) {
+    client.use('/' + folder, express.static(path.join(clientRoot, folder), {index: false}));
+  }
+  client.use('/common/dist', express.static(path.join(clientRoot, 'app/common/dist'), {index: false}));
+  client.get(['/app/games/favicon.png', '/gameLauncher.html', '/main.js', '/versionConfig.js', '/style.css', '/favicon.png', '/closebutton.png'],
+    (req, res) => res.sendFile(req.path.slice(1), {root: clientRoot}));
+  app.use('/playstudio-slotengine', client, (req, res) => res.sendStatus(404));
   const sessions = new Map();
   const newSession = (username, scenario, legacy) => {
     const token = 'mock-' + randomUUID();
@@ -262,12 +272,10 @@ function createApp() {
     if (!SCENARIOS.includes(scenario)) return res.status(400).json({error_message: 'Unknown Bison scenario'});
     const token = newSession('mock-player', scenario, legacy);
     const origin = req.protocol + '://' + req.get('host');
-    const useBuild = !legacy && baseScenarios.includes(scenario);
-    const url = new URL(useBuild ? '/slots-live/slots/gameLauncher.html' : '/playstudio-slotengine/gameLauncher.html',
-      process.env.MOCK_CLIENT_ORIGIN || req.protocol + '://' + req.hostname + ':82');
+    const url = new URL('/playstudio-slotengine/gameLauncher.html', process.env.MOCK_CLIENT_ORIGIN || origin);
     url.search = new URLSearchParams({amount_type: '1', full_site_code: 'PSDEV',
       username: 'mock-player', category: 'slots', language: launchLanguage(req.query.language ?? 'en'),
-      game_name: 'bisonstampede', jurisdiction: 'MGA', env: useBuild ? 'dev' : 'lcl', token, psServer: '1',
+      game_name: 'bisonstampede', jurisdiction: 'MGA', env: 'lcl', token, psServer: '1',
       apiUrl: origin + (req.mockApiBasePath || '')});
     return res.redirect(url.href);
   });

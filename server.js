@@ -162,7 +162,7 @@ function createServer() {
     };
     try {
       if (req.method === 'OPTIONS') {res.writeHead(204); return res.end();}
-      // Keep the existing Eye scenario and sessions separate from Seariches.
+      if (url.pathname.startsWith('/playstudio-slotengine/')) return bisonMock(req, res);
       if (url.pathname.startsWith('/bisonstampede/')) {
         req.mockApiBasePath = '/bisonstampede';
         req.url = url.pathname.slice('/bisonstampede'.length) + url.search;

@@ -1,8 +1,10 @@
 # Bison Stampede mock
 
 Run `npm start` from Slots_Mockserver, then open http://localhost:8084/start.
-**Launch Bison** or `/start?game=bisonstampede` opens the base game in the local
-`slots-live/slots` build served on port 82. Bison defaults to English. The normal and random modes mix
+**Launch Bison** or `/start?game=bisonstampede` opens the source launcher with `env=lcl`.
+The mock serves the sibling `playstudio-slotengine` client on its own port.
+Set `MOCK_CLIENT_ORIGIN` to use a separate source server.
+Bison defaults to English. The normal and random modes mix
 natural reel draws, multi-symbol wins, tier examples and Cash Pot. Use base-only
 to exclude Cash Pot. The chooser also offers repeated forced outcomes.
 The separate legacy chooser retains the older feature scripts.
