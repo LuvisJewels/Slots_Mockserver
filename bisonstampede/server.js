@@ -5,7 +5,7 @@ const {randomUUID} = require('node:crypto');
 const {launchLanguage} = require('../launch-languages');
 const {createCashStampedeMatrix, playCashStampede, ROWS, COLUMNS} = require('./cash-stampede');
 
-const {nextCashPot, cashPotWin} = require('./cash-pot');
+const {baseSpin, baseScenarios, paylineFormat, wayDetail} = require('./base-game');
 
 const GAME_ID = 111030002;
 const BALANCE = 100000;
@@ -22,7 +22,7 @@ const MODES = {
   'cash-stampede': 'cashStampede',
   'coin-stampede': 'cashStampede'
 };
-const SCENARIOS = ['normal', 'base-win', 'coins-no-trigger', ...Object.keys(MODES),
+const SCENARIOS = [...baseScenarios, 'coins-no-trigger', ...Object.keys(MODES),
   ...Object.keys(MODES).map(mode => 'scatter-' + mode), 'hns-five', 'hns', 'hns-grand'];
 const POT_TRIGGERS = {
   goldRush: {position: 1, symbol: 'g'},
@@ -53,11 +53,11 @@ function session(username, scenario, legacy = false) {
     feature: null, last: null, retries: new Map()};
 }
 function baseMatrix(s) {
-  return !s.legacy && s.scenario === 'normal' ? PREVIEW : BASE;
+  return s.scenario === 'cash-pot' ? PREVIEW : BASE;
 }
 function init(s) {
   // Reopen the direct cash-pot demo on its preview without resetting the wallet or retry history.
-  const preview = !s.legacy && s.scenario === 'normal';
+  const preview = s.scenario === 'cash-pot';
   const last = preview ? undefined : s.last?.current_round;
   return {player: player(s), game: game(), current_round: last ?? [],
     next_round: preview ? [] : s.last?.next_round ?? [], promo_details: [], misc: {rng: 'local_mock'},
@@ -71,15 +71,20 @@ function init(s) {
 function createRound(s, coin, spinType) {
   return {round_id: s.roundId + 1, matrix: baseMatrix(s), spin_type: spinType, parent_type: null,
     coin_value: String(coin), num_coins: '100', num_paylines: BASE_WAYS, win_amount: 0,
-    payline_win_amount: 0, payline_wins: {details: ''}, bonus_games_won: [],
+    payline_win_amount: 0, payline_wins: {format: paylineFormat, details: ''}, bonus_games_won: [],
     screen_wins: [], multipliers: [], post_matrix_info: [], lock_and_respin: {lars_active: false},
     extra: {cor_positions: [], spw_positions: []}, extra_info: {custom_message: ''}};
 }
-function ways(round, amount, positions) {
+function ways(round, amount, positions, symbol = 'm') {
   round.win_amount = round.payline_win_amount = amount;
-  round.payline_wins.details = '1:' + amount + ':0:' + positions.length + ':m:' + positions.join(',');
+  round.payline_wins.details = wayDetail(1, amount, symbol, positions);
 }
 function start(s, r, coin, stake) {
+  if (!s.legacy && baseScenarios.includes(s.scenario)) {
+    Object.assign(r, baseSpin(s, coin));
+    s.balance += r.win_amount;
+    return [];
+  }
   const scenario = s.sequence === 0 ? s.scenario : 'normal';
   const scatter = scenario.startsWith('scatter-');
   const mode = MODES[scenario.replace(/^scatter-/, '')];
@@ -115,12 +120,6 @@ function start(s, r, coin, stake) {
         cells: new Map(cells.map(position => [position, {value: stake}]))};
       return writeHns(s, r);
     }
-  }
-  if (!s.legacy && s.scenario === 'normal') {
-    const pot = nextCashPot(s, coin);
-    r.matrix = replace('qjklj;mjqka;akqjn;lqakj', [pot.trigger], POT_TRIGGERS.cashStampede.symbol);
-    r.extra.bison = pot;
-    r.win_amount = cashPotWin(pot);
   }
   if (scenario === 'base-win') {
     r.matrix = WIN;
@@ -164,7 +163,7 @@ function playFree(s, r) {
       ways(r, f.stake * 5, [0, 1, 2]);
     }
   } else if (f.mode === 'cashStampede') {
-    r.matrix = createCashStampedeMatrix(Math.random, s.legacy);
+    r.matrix = createCashStampedeMatrix();
     const stampede = playCashStampede(r.matrix, f.stake, f.step, f.total);
     bison.stampede = stampede;
     bison.cashPot = stampede.potAfter;
@@ -258,21 +257,22 @@ function createApp() {
   app.use(express.json(), express.urlencoded({extended: false}));
   app.get('/scenarios', (req, res) => res.json({gameId: GAME_ID, scenarios: SCENARIOS}));
   app.get('/start', (req, res) => {
-    const scenario = req.query.scenario ?? 'normal';
-    if (!SCENARIOS.includes(scenario)) return res.status(400).json({error_message: 'Unknown Bison scenario'});
     const legacy = req.query.version === 'legacy';
+    const scenario = req.query.scenario ?? (legacy ? 'normal' : 'random');
+    if (!SCENARIOS.includes(scenario)) return res.status(400).json({error_message: 'Unknown Bison scenario'});
     const token = newSession('mock-player', scenario, legacy);
     const origin = req.protocol + '://' + req.get('host');
-    const url = new URL('/playstudio-slotengine/gameLauncher.html',
+    const useBuild = !legacy && baseScenarios.includes(scenario);
+    const url = new URL(useBuild ? '/slots-live/slots/gameLauncher.html' : '/playstudio-slotengine/gameLauncher.html',
       process.env.MOCK_CLIENT_ORIGIN || req.protocol + '://' + req.hostname + ':82');
     url.search = new URLSearchParams({amount_type: '1', full_site_code: 'PSDEV',
-      username: 'mock-player', category: 'slots', language: launchLanguage(req.query.language ?? (legacy ? 'es_es' : 'en')),
-      game_name: 'bisonstampede', jurisdiction: 'MGA', env: 'lcl', token, psServer: '1',
+      username: 'mock-player', category: 'slots', language: launchLanguage(req.query.language ?? 'en'),
+      game_name: 'bisonstampede', jurisdiction: 'MGA', env: useBuild ? 'dev' : 'lcl', token, psServer: '1',
       apiUrl: origin + (req.mockApiBasePath || '')});
     return res.redirect(url.href);
   });
   app.post('/api/auth/login', (req, res) => {
-    const scenario = req.body.scenario ?? 'normal';
+    const scenario = req.body.scenario ?? 'random';
     if (!SCENARIOS.includes(scenario)) return res.status(400).json({error_message: 'Unknown Bison scenario'});
     const token = newSession(req.body.username, scenario);
     return res.json({data: {...player(sessions.get(token)), access_token: token, refresh_token: token}});

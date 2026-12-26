@@ -83,12 +83,64 @@ const { createServer } = require('./server');
           headers.Authorization = 'Bearer ' + launch.searchParams.get('token');
         };
         const command = (name, current, requestId = randomUUID(), status) => play({
-          request_type: 1, action: name, award_id: current.award_id,
+          request_type: name === 'ACCEPT' ? 8 : 9, amount_type: 1, action: name, award_id: current.award_id,
           request_id: requestId, expected_state_version: current.state_version
         }, status);
         const cashSpin = () => play({request_type: 2, amount_type: 1, coin_value: 10, num_coins: 10});
         const promoSpin = () => play({request_type: 2, amount_type: 3, coin_value: 10, num_coins: 10});
         const settle = async () => { offset += 1700; return state(await init(3)); };
+
+        const features = game === 'seariches' ? ['freespins', 'hns', 'wild-multiplier'] :
+          ['freespins', 'hns', 'lock-and-respin', 'mystery-multiplier', 'expanding-wilds', 'symbol-upgrade', 'random-wilds'];
+        for (const feature of features) {
+          await openScenario('pfs-' + feature);
+          const initial = await init();
+          const offer = state(initial);
+          await command('ACCEPT', offer);
+          const spin = {request_type: 2, amount_type: 1, coin_value: 10, num_coins: 10};
+          const trigger = {...spin, award_id: offer.award_id, request_id: randomUUID()};
+          let round = await play(trigger);
+          assert.deepEqual(await play(trigger), round);
+          if (feature === 'freespins') assert.equal(round.next_round.type, 'freespins');
+          else if (feature === 'hns') assert.equal(round.next_round.type, 'holdnspin');
+          else if (feature === 'lock-and-respin') assert(round.current_round.lock_and_respin.lars_active);
+          else if (feature === 'wild-multiplier') assert(round.current_round.win_amount > 0);
+          else {
+            assert.equal(round.next_round.type, 'basefeature');
+            assert.equal(round.current_round.triggered_feature, 'F' + (features.indexOf(feature) - 2));
+          }
+          let win = 0;
+          for (let step = 0; ; step++) {
+            assert(step < 60, feature);
+            assert.equal(state(round).remaining_spins, 9);
+            assert.equal(state(round).used_spins, 1);
+            assert.equal(round.player.balance, initial.player.balance);
+            win += round.current_round.win_amount;
+            if (!round.next_round.type) break;
+            offset += 2000;
+            const recovery = await init(3);
+            assert(state(recovery).in_progress);
+            assert.equal(recovery.current_round.round_id, round.current_round.round_id);
+            assert.equal(state(recovery).playable_spins, 0);
+            await play({...trigger, request_id: randomUUID()}, 409);
+            const continuation = {...spin, request_id: randomUUID()};
+            round = await play(continuation);
+            assert.deepEqual(await play(continuation), round);
+          }
+          offset += 2000;
+          const settled = await init(3);
+          assert.equal(state(settled).total_win_minor, win);
+          assert.equal(state(settled).playable_spins, 9);
+          assert.equal(settled.player.balance, initial.player.balance + win);
+          for (let remaining = 8; remaining >= 0; remaining--) {
+            const next = await play({...trigger, request_id: randomUUID()});
+            assert.equal(state(next).remaining_spins, remaining);
+            assert.deepEqual(next.next_round, []);
+            award = await settle();
+          }
+          assert.equal(award.status, 'COMPLETED');
+          assert((await command('ACKNOWLEDGE_COMPLETION', award)).award.completion_acknowledged);
+        }
 
         const winScenarios = [
           ['pfs-no-wins', [], []],

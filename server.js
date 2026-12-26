@@ -11,7 +11,7 @@ const {createApp: createEyeMock} = require('./eyeofthereels/server');
 const {BASE_WAYS, FREE_SPIN_WAYS, POOLS, makeWin, triggerFreeSpins, playFreeSpins} = require('./free-spins');
 const {triggerHns, playHns} = require('./hold-and-spin');
 const {playWildMultiplier, playBaseWin} = require('./wild-multiplier');
-const {PFS_SCENARIOS, getPromotionalRoundFixture, configurePromotionalScenario, awardAfterCashSpin, phase1aInit, phase1aAction, phase1aSpin, playPromotionalAction} = require('./promotional-spins');
+const {SEA_PFS_SCENARIOS: PFS_SCENARIOS, getPromotionalRoundFixture, configurePromotionalScenario, awardAfterCashSpin, phase1aInit, phase1aAction, phase1aSpin, playPromotionalAction} = require('./promotional-spins');
 const WIN_SCENARIOS = {
   'regular-win': {play: seaWin([1, 1, 1]), mode: 'regular-win'},
   'medium-win': {play: seaWin([2, 4, 1, 1]), mode: 'medium-win'},
@@ -88,7 +88,8 @@ function spin(s, input) {
   if (!COINS.includes(coin) || !Number.isSafeInteger(coins) || coins < 1 || coins > 100 || coin * coins > BALANCE) {
     throw new Error('Invalid mock coin_value or num_coins');
   }
-  const hnsScenario = s.scenario === 'hns';
+  const fixture = getPromotionalRoundFixture(s);
+  const hnsScenario = s.scenario === 'hns' || fixture === 'hns';
   const previous = hnsScenario ? null : previousRound(s);
   if (!s.freeSpins && !s.hns) { s.coin = coin; s.coins = coins; }
   const round = {
@@ -100,9 +101,9 @@ function spin(s, input) {
     lock_and_respin: {lars_active: false, lars_count: 0, lars_matrices: []}
   };
   let next = [];
-  const fixture = getPromotionalRoundFixture(s);
   if (s.freeSpins) next = playFreeSpins(s, round);
   else if (s.hns) next = playHns(s, round);
+  else if (fixture && fixture === s.promotionalFeature) next = SCENARIOS[fixture].play(s, round);
   else if (fixture === 'win' || fixture === 'big-win') next = playBaseWin(s, round, fixture === 'big-win');
   else if (fixture === 'feature') next = playWildMultiplier(s, round);
   else if (fixture === 'loss') round.matrix = noWinMatrix();
@@ -227,9 +228,13 @@ function createServer() {
       }
       if (req.method === 'POST' && url.pathname === '/api/casino/legacy/slots/play') {
         if (body.game_name && body.game_name !== 'seariches') return json(400, {error_number: 1, error_message: 'This mock supports Seariches only'});
+        const hnsContinuation = s.promotion?.status === 'feature' && s.hns;
         const promotional = body.action ? phase1aAction(s, body) :
           Number(body.request_type) === 2 && phase1aSpin(s, body, () => spin(s, {coin_value: 10, num_coins: 10}));
-        if (promotional) return json(promotional.code, promotional.data);
+        if (promotional) {
+          if (hnsContinuation && promotional.data.current_round) await delay(HNS_RESPONSE_DELAY_MS);
+          return json(promotional.code, promotional.data);
+        }
         if (body.pfs_operation) {
           const result = playPromotionalAction(s, body, () => spin(s, {coin_value: 10, num_coins: 10}));
           return json(result.code, result.data);

@@ -40,7 +40,28 @@
   <form action="/start" method="get">
     <input type="hidden" name="game" value="bisonstampede">
     <input type="hidden" name="language" value="en">
-    <h2>Bison</h2>
+    <h2>Bison Stampede</h2>
+    <label>Scenario
+      <select name="scenario">
+        <option value="normal">Normal play · random wins, losses and Cash Pot</option>
+        <option value="base-only">Base game without Cash Pot</option>
+        <option value="no-win">No win</option>
+        <option value="base-win">Single win below stake</option>
+        <option value="multi-win">Multiple winning symbols</option>
+        <option value="three-reels">Three consecutive reels</option>
+        <option value="four-reels">Four consecutive reels</option>
+        <option value="five-reels">Five consecutive reels</option>
+        <option value="stake-win">Win equal to stake</option>
+        <option value="normal-win">Normal win · footer</option>
+        <option value="center-win">10× to under 20× · center</option>
+        <option value="big-win">Big Win</option>
+        <option value="super-big-win">Super Big Win</option>
+        <option value="mega-win">Mega Win</option>
+        <option value="cash-pot">Cash Pot · random outcome</option>
+        <option value="cash-pot-win">Cash Pot · safe exit</option>
+        <option value="cash-pot-mine">Cash Pot · mine</option>
+      </select>
+    </label>
     <button type="submit">Launch Bison</button>
   </form>
   <form action="/start" method="get">
@@ -76,6 +97,9 @@
       <legend>PFS Scenarios</legend>
       <div class="choices">
         <label><input type="radio" name="scenario" value="pfs"><span>Promotional Free Spins</span></label>
+        <label><input type="radio" name="scenario" value="pfs-freespins"><span>PFS – Free Spins on first spin</span></label>
+        <label><input type="radio" name="scenario" value="pfs-hns"><span>PFS – Hold &amp; Spin on first spin</span></label>
+        <label><input type="radio" name="scenario" value="pfs-wild-multiplier"><span>PFS – Wild Multiplier on first spin</span></label>
         <label><input type="radio" name="scenario" value="pfs-no-wins"><span>PFS – All losses</span></label>
         <label><input type="radio" name="scenario" value="pfs-last-spin-win"><span>PFS – First win on final spin</span></label>
         <label><input type="radio" name="scenario" value="pfs-multiple-wins"><span>PFS – Multiple wins, including consecutive and final wins</span></label>
@@ -105,7 +129,7 @@
   </form>
   <form action="/bisonstampede/start" method="get">
     <input type="hidden" name="version" value="legacy">
-    <h2>Bison Stampede</h2>
+    <h2>Bison Stampede · Legacy</h2>
     <label>Scenario
       <select name="scenario">
         <option value="normal">Normal</option>
@@ -164,6 +188,13 @@
       <legend>PFS Scenarios</legend>
       <div class="choices">
         <label><input type="radio" name="scenario" value="pfs"><span>Promotional Free Spins</span></label>
+        <label><input type="radio" name="scenario" value="pfs-freespins"><span>PFS – Free Spins on first spin</span></label>
+        <label><input type="radio" name="scenario" value="pfs-hns"><span>PFS – Hold &amp; Spin on first spin</span></label>
+        <label><input type="radio" name="scenario" value="pfs-lock-and-respin"><span>PFS – Lock &amp; Respin on first spin</span></label>
+        <label><input type="radio" name="scenario" value="pfs-mystery-multiplier"><span>PFS – Pot F1 – Mystery Multiplier on first spin</span></label>
+        <label><input type="radio" name="scenario" value="pfs-expanding-wilds"><span>PFS – Pot F2 – Expanding Wilds on first spin</span></label>
+        <label><input type="radio" name="scenario" value="pfs-symbol-upgrade"><span>PFS – Pot F3 – Symbol Upgrade on first spin</span></label>
+        <label><input type="radio" name="scenario" value="pfs-random-wilds"><span>PFS – Pot F4 – Random Wilds on first spin</span></label>
         <label><input type="radio" name="scenario" value="pfs-no-wins"><span>PFS – All losses</span></label>
         <label><input type="radio" name="scenario" value="pfs-last-spin-win"><span>PFS – First win on final spin</span></label>
         <label><input type="radio" name="scenario" value="pfs-multiple-wins"><span>PFS – Multiple wins, including consecutive and final wins</span></label>

@@ -2,7 +2,7 @@
 const express = require('express');
 const crypto = require('crypto');
 const {launchLanguage} = require('../launch-languages');
-const {PFS_SCENARIOS, getPromotionalRoundFixture, configurePromotionalScenario, awardAfterCashSpin, phase1aInit, phase1aAction, phase1aSpin, playPromotionalAction} = require('../promotional-spins');
+const {EOR_PFS_SCENARIOS: PFS_SCENARIOS, getPromotionalRoundFixture, configurePromotionalScenario, awardAfterCashSpin, phase1aInit, phase1aAction, phase1aSpin, playPromotionalAction} = require('../promotional-spins');
 const {baseRound, copy, readStake} = require('./sequences/shared');
 const {evaluate, noWinMatrix, respinMatrix} = require('./payouts');
 const spinFreeSpins = require('./sequences/freespins');
@@ -104,6 +104,7 @@ function createRouter(defaultScenario = process.env.MOCK_SCENARIO || 'hns') {
     pfs: (s, input) => {
       lockAndRespin ??= createLockAndRespinSequence();
       const fixture = getPromotionalRoundFixture(s);
+      if (fixture && fixture === s.promotionalFeature) return sequences[fixture](s, input);
       if (fixture === 'win' || fixture === 'big-win') {
         const response = baseRound();
         const round = response.current_round;

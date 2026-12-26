@@ -20,9 +20,16 @@ const PFS_ROUND_PLANS = Object.freeze({
   'pfs-feature-wins': {2:'feature', 5:'win', 6:'big-win', 10:'feature'}
 });
 
+const COMMON_FEATURES = ['freespins', 'hns'];
+const SEA_FEATURES = [...COMMON_FEATURES, 'wild-multiplier'];
+const EOR_FEATURES = [...COMMON_FEATURES, 'lock-and-respin', 'mystery-multiplier',
+  'expanding-wilds', 'symbol-upgrade', 'random-wilds'];
+
 function getPromotionalRoundFixture(session) {
   const promo = session.promotion;
+  if (promo?.status === 'feature') return session.promotionalFeature;
   if (promo?.status !== 'active') return null;
+  if (session.promotionalFeature) return promo.remaining === promo.total ? session.promotionalFeature : 'loss';
   const plan = PFS_ROUND_PLANS[session.promotionalScenario];
   return plan ? plan[promo.total - promo.remaining + 1] || 'loss' : null;
 }
@@ -31,10 +38,16 @@ const PFS_SCENARIOS = Object.freeze([
   'pfs', 'pfs-midgame', 'pfs-queue', 'pfs-expiry', 'pfs-expired-offer', 'pfs-cancel', 'pfs-timeout',
   ...Object.keys(ACTION_ERROR_SCENARIOS), ...Object.keys(PFS_ROUND_PLANS), EXPIRED_SPIN_SCENARIO
 ]);
+const SEA_PFS_SCENARIOS = [...PFS_SCENARIOS, ...SEA_FEATURES.map(name => 'pfs-' + name)];
+const EOR_PFS_SCENARIOS = [...PFS_SCENARIOS, ...EOR_FEATURES.map(name => 'pfs-' + name)];
 const SCENARIO_EXPIRY_MS = 45_000;
 
 function configurePromotionalScenario(session, token, gameId, scenario, now = Date.now()) {
-  if (!PFS_SCENARIOS.includes(scenario)) return;
+  if (!PFS_SCENARIOS.includes(scenario)) {
+    const scenarios = String(gameId) === '126' ? SEA_PFS_SCENARIOS : EOR_PFS_SCENARIOS;
+    if (!scenarios.includes(scenario)) return;
+    session.promotionalFeature = scenario.slice(4);
+  }
   session.promotionalScenario = scenario;
   session.promoExpiry = new Date(now + (scenario === 'pfs-expiry' ? SCENARIO_EXPIRY_MS :
     scenario === 'pfs-expired-offer' ? -1 : 86_400_000)).toISOString();
@@ -96,19 +109,26 @@ function promotionalRequest(session, input, play) {
       promo.status = 'active';
       promo.version++;
       break;
-    case 'spin': {
-      if (promo.status !== 'active' || input.sessionId !== promo.sessionId) { return reject(); }
+    case 'spin':
+    case 'continue': {
+      const continuing = operation === 'continue';
+      if (promo.status !== (continuing ? 'feature' : 'active') || input.sessionId !== promo.sessionId) return reject();
       const cash = session.balance;
-      gameResponse = play();
-      session.balance = cash;
+      try {
+        gameResponse = play();
+      } finally {
+        session.balance = cash;
+      }
       gameResponse.player.balance = cash;
       gameResponse.player.cash = cash;
       const win = Math.round(Number(gameResponse.current_round.win_amount) || 0);
-      promo.lastWin = win;
+      // A feature consumes only its trigger credit. Settle the accumulated win once.
+      promo.lastWin = continuing ? promo.lastWin + win : win;
       promo.winnings += win;
-      promo.remaining--;
-      promo.status = 'reporting';
-      promo.settlesAt = Date.now() + SETTLEMENT_DELAY;
+      if (!continuing) promo.remaining--;
+      const pending = session.promotionalFeature && gameResponse.next_round?.type;
+      promo.status = pending ? 'feature' : 'reporting';
+      if (!pending) promo.settlesAt = Date.now() + SETTLEMENT_DELAY;
       promo.roundId = String(gameResponse.current_round.round_id);
       promo.lastResult = gameResponse;
       promo.version++;
@@ -182,7 +202,7 @@ function awardState(session) {
     promo.version++;
   }
   const status = {
-    offer: 'ALLOCATED', active: 'ACTIVE', reporting: 'ACTIVE',
+    offer: 'ALLOCATED', active: 'ACTIVE', feature: 'ACTIVE', reporting: 'ACTIVE',
     completion: 'COMPLETED', cash: 'COMPLETED', expired: 'EXPIRED', forfeited: 'FORFEITED'
   }[promo.status];
   return {
@@ -194,7 +214,7 @@ function awardState(session) {
     currency: 'EUR', bet_per_spin_minor: 100, total_win_minor: promo.winnings,
     max_win_minor: null, expires_at: session.promoExpiry, game_ids: [promo.gameId],
     active_game_id: promo.acceptedAt ? promo.gameId : null,
-    in_progress: promo.status === 'reporting',
+    in_progress: promo.status === 'feature' || promo.status === 'reporting',
     completion_acknowledged: !!promo.acknowledgedAt,
     completion_acknowledged_at: promo.acknowledgedAt ?? null, state_version: promo.version,
     ...(promo.expiryAcknowledgementRequired === false && {completion_acknowledgement_required: false})
@@ -293,11 +313,27 @@ function phase1aAction(session, body) {
 
 function phase1aSpin(session, body, play) {
   const promo = session.promotion;
-  if (!promo || String(body.amount_type) !== '3' || String(body.game_id) !== String(promo.gameId)) return null;
+  const legacy = String(body.amount_type) === '3';
+  const hasAward = body.award_id != null;
+  const continuing = promo?.status === 'feature';
+  const replay = promo?.requests.get(body.request_id);
+  if (!hasAward && !continuing && !replay?.roundResponse && (!legacy || !promo)) return null;
+  if (!promo || String(body.game_id) !== String(promo.gameId) || (hasAward && body.award_id !== promo.awardId)) {
+    return commandError(404, 'PFS_AWARD_NOT_FOUND', 'Award not found.');
+  }
+  if (!legacy && (String(body.amount_type) !== '1' || !body.request_id)) {
+    return commandError(400, 'PFS_INVALID_REQUEST', 'Expected amount_type 1 and a request ID.');
+  }
+  const operation = hasAward || (legacy && !continuing) ? 'spin' : 'continue';
+  if (replay) return replay.operation === operation && replay.roundResponse ? replay.roundResponse :
+    commandError(409, 'PFS_REQUEST_CONFLICT', 'Request ID was used for another spin.');
+  if (continuing && hasAward) {
+    return commandError(409, 'PFS_INVALID_TRANSITION', 'Continue the feature without an award ID.', awardState(session));
+  }
   const expiredSpin = session.promotionalScenario === EXPIRED_SPIN_SCENARIO && promo.status === 'active';
   if (expiredSpin) session.promoExpiry = new Date(Date.now() - 1).toISOString();
   let award = awardState(session);
-  if (promo.status !== 'active') {
+  if (!continuing && promo.status !== 'active') {
     if (award.status === 'EXPIRED' && !session.queuedPromotion) {
       promo.expiryAcknowledgementRequired = false;
       award = awardState(session);
@@ -306,9 +342,13 @@ function phase1aSpin(session, body, play) {
     if (award.status === 'EXPIRED') result.data.player = {balance: session.balance};
     return result;
   }
-  const result = promotionalRequest(session, {operation: 'spin', gameId: promo.gameId,
-    requestId: randomUUID(), version: promo.version, sessionId: promo.sessionId}, play);
-  return {code: result.code, data: withAwardInfo(session, result.data.gameResponse)};
+  const requestId = body.request_id || randomUUID();
+  const result = promotionalRequest(session, {operation: continuing ? 'continue' : 'spin',
+    gameId: promo.gameId, requestId, version: promo.version, sessionId: promo.sessionId}, play);
+  if (result.code !== 200) return result;
+  const response = {code: 200, data: withAwardInfo(session, result.data.gameResponse)};
+  promo.requests.get(requestId).roundResponse = response;
+  return response;
 }
 
-Object.assign(module.exports, {PFS_SCENARIOS, getPromotionalRoundFixture, configurePromotionalScenario, awardAfterCashSpin, phase1aAction, phase1aInit, phase1aSpin});
+Object.assign(module.exports, {PFS_SCENARIOS, SEA_PFS_SCENARIOS, EOR_PFS_SCENARIOS, getPromotionalRoundFixture, configurePromotionalScenario, awardAfterCashSpin, phase1aAction, phase1aInit, phase1aSpin});

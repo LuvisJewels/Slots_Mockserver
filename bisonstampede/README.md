@@ -1,13 +1,24 @@
 # Bison Stampede mock
 
 Run `npm start` from Slots_Mockserver, then open http://localhost:8084/start.
-Click **Launch Bison** for the English base game, or open `/start?game=bisonstampede`.
-The **Bison Stampede** scenario picker between Sea Riches and Eye of the Reels
-launches the legacy mock with the original spin results, Spanish default and ten
-Cash Stampede spins. Use `/bisonstampede/start?version=legacy&scenario=normal`
-to launch it directly. Both launchers use the installed Bison client.
+**Launch Bison** or `/start?game=bisonstampede` opens the base game in the local
+`slots-live/slots` build served on port 82. Bison defaults to English. The normal and random modes mix
+natural reel draws, multi-symbol wins, tier examples and Cash Pot. Use base-only
+to exclude Cash Pot. The chooser also offers repeated forced outcomes.
+The separate legacy chooser retains the older feature scripts.
 
-All fresh Bison sessions show the same 5×4 preview. Reloading the direct normal demo restores that preview and retains the wallet. Other scenarios resume their last matrix.
+The mock pays each symbol on its longest consecutive run from the left. Each
+matching position on a reel multiplies the number of ways. Each way has its own
+number, award, blink mask, reel count, symbol string and position list.
+The round total sums the individual ways. Rates in
+base-game.js use the client payout rows in coin units for l/m/n/o/p and a/k/q/j.
+These are preview rates and frequencies, with no production RTP guarantee.
+
+The embedded slots-live mock uses the same scenario names. Add
+`&scenario=multi-win` to a `token=local-preview` launch without an API URL.
+Omit the scenario for normal play. A real API URL disables the embedded mock.
+
+All fresh Bison sessions show the same 5×4 preview. Reloading the dedicated Cash Pot demo restores that preview and retains the wallet. Other scenarios resume their last matrix.
 
 Current scripted scenarios remain available by URL, for example `/start?game=bisonstampede&scenario=hns-grand`.
 The first paid spin begins the script. Start a fresh launcher session to replay,
@@ -17,8 +28,8 @@ The mock declares game ID `111030002` and slug `bisonstampede`. The existing
 client can still send its current request game ID. This isolated handler selects
 the game via the launcher/API base path.
 
-- **Normal** — the original 5×4 preview on launch. Every paid spin lands one v bonus coin at position 12 with bulls at zero-based positions 3, 5, 14 and 15. The centre pot collects it and returns 5–8 coins by default. Set inclusive minCoins and maxCoins (1–19) and the zero-based trigger in cash-pot.config.json, then restart the mock. Each spin samples distinct row-major cells 0–18 for current_round.extra.bison.coins. Cell 19 is reserved for entry and exit. `current_round.extra.bison.groundEffects` places 4–8 bombs in distinct random non-coin cells. Each entry is one trap. The client draws a glowing tile under every bomb at the same position. Set inclusive `minTraps` and `maxTraps` in `cash-pot.config.json` and restart the mock. Set both to zero to disable traps. If fewer cells are free, only the traps that fit are sent. After a blast, `blastCooldownRounds` guarantees two safe rounds by default. Set it to zero to disable the cooldown. On other rounds with traps, the server rolls once using `bombBlastChance` (default 0.30). Together these defaults give about 18.75% blasts overall. The first bomb to explode is the only one marked `blast: true`. The zero-based `current_round.extra.bison.deathPosition` is its cell, or `null` on survival. `bullPath` begins at cell 19 and includes every visited cell through the fatal cell. On death the bull fades in place and leaves any uncollected coins on the grid. On survival it collects every coin and returns through cell 19. Coin values in cents show potential winnings on the progress meter. A safe return pays the full pot (2× stake) once. A blast anywhere, including on the way back after the last pickup, pays zero. The stake remains deducted.
-- **Base Win** — a 2× scripted ways win.
+- **Cash Pot** — the 5×4 preview shows mixed base symbols. Each paid spin lands one coin at `trigger` among the base symbols. Only after this coin flies to the pot does the feature fill all 20 cells with coins. Each entry in `current_round.extra.bison.coins` has a row-major `position`, a `value` in cents and a hidden `trap` flag. The bottom-right coin at 19 is always safe. The bull follows `bullPath` from 19, collecting safe coins once. A safe return pays 2× stake. A trapped pickup ends the route at `deathPosition` and pays zero. On safe rounds `deathPosition` is null. In `cash-pot.config.json`, set `minTraps` and `maxTraps` from 0 to 19 (default 4–8). With traps enabled, `bombBlastChance` defaults to 0.30 and `blastCooldownRounds` guarantees two safe rounds after a loss. Restart the mock after editing the config.
+- **Base Win** — a single 3, 4 or 5 reel way. The legacy launcher retains its scripted 2× win.
 - **Coins No Trigger** — all three colour positions, base play continues.
 - **Gold Rush** — collect four orbs, then one; the fifth grants two spins.
   Subsequent spins exercise the ladder and its eight-level fixture cap.

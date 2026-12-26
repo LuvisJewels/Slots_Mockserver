@@ -73,6 +73,21 @@ Run `node webserver.js` from the sibling `playstudio-slotengine` checkout and
 `npm start` from this checkout. Open <http://localhost:8084/start>, select
 **Promotional Free Spins** under either title, and launch the game.
 
+The **on first spin** presets trigger a feature on credit 1 of 10. The other
+nine promotional spins are losses. Both games offer Free Spins and Hold & Spin.
+Sea Riches also offers Wild Multiplier. Eye of the Reels adds Lock & Respin
+and four pot features (F1 Mystery Multiplier, F2 Expanding Wilds, F3 Symbol
+Upgrade and F4 Random Wilds).
+
+Accept with request type 8. Use type 2 and amount type 1 with a fresh
+`request_id` for each spin. Include `award_id` on the promotional base spin
+and omit it on feature continuations. Lock & Respin plays from the matrices
+in the trigger response. During a feature the award stays in progress with
+nine spins remaining. Its winnings settle once after the last feature spin.
+Acknowledge completion with type 9 after all ten credits are used.
+
+For the original **Promotional Free Spins** preset:
+
 - Eye of the Reels grants 10 spins. The final spin uses the existing Lock & Respin fixture.
 - Sea Riches grants 10 promotional spins. Spin 5 uses the existing 5× Wild Multiplier win fixture.
 - Close the grant or completion panel and reload the **game tab** to test
